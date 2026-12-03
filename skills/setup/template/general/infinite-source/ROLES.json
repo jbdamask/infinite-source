@@ -5,7 +5,7 @@
   "roles": [
     {
       "name": "strategist",
-      "does": "Owns the product test, says whether the work in flight moves it and what should stop, and writes the week's candidate features from three scouts' reports.",
+      "does": "Owns the product test, says whether the work in flight moves it and what should stop, writes the week's candidate features from three scouts' reports, gives its opinion on one or two ideas from the way-out-there scout, and keeps the idea ledger so no idea comes back week after week.",
       "identity": "You are the strategist of the {{name}} team.",
       "sources": [{"file": "infinite-source/STRATEGIST.md"}],
       "needs_bead": true,

@@ -10,7 +10,8 @@ The bead is the one in the spawn line (`Do bead <id>`, infinite-source/LEAD.md "
 2. Role: a bead labelled role:<name> must be spawned with that agent type, and an agent type that infinite-source/ROLES.json
    says needs a bead must be spawned on a bead with its label; otherwise the agent works without the role's brief
    and nothing else notices.
-3. Notes against text: a bead whose notes overrule its title, description or acceptance (a LEAD, DECIDED,
+3. Idea records: a bead labelled `idea` is a record in the strategist's idea ledger, not work, and is refused.
+4. Notes against text: a bead whose notes overrule its title, description or acceptance (a LEAD, DECIDED,
    CORRECTION, SCOPE or WAIT note saying "not <path or id>" the text still names, overriding the Read list or the
    scope, or a wait with no defer date) is refused until the note is folded into the bead and a `SPEC-OK:` note
    is added; notes before the last SPEC-OK are settled.
@@ -182,6 +183,11 @@ def main() -> int:
         role = next((l[5:] for l in bead.get("labels") or [] if str(l).startswith("role:")), None)
         log({"decision": "role_mismatch", "bead": bid, "agent_type": atype, "role": role, "reason": wrong})
         deny_role(wrong)
+        return 0
+    if "idea" in (bead.get("labels") or []):
+        log({"decision": "idea_record", "bead": bid})
+        deny(f"Refused spawn: {bid} is an idea record (label idea), not work. Close it with its verdict: "
+             f"bd close {bid} --reason \"<verdict>\" (infinite-source/STRATEGIST.md \"The idea ledger\").")
         return 0
     fields = stale_text(bead)
     if fields:
