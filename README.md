@@ -47,6 +47,14 @@ The plugin was called hive until 0.4.0. Run `/infinite-source:setup` in a repo t
 /plugin install infinite-source@infinite-source
 ```
 
+## Update
+```
+/plugin marketplace update infinite-source
+```
+Claude Code doesn't update plugins from this marketplace on its own unless you turn on auto-update for it (`/plugin`, then **Marketplaces**). Run the line above to get the latest version, then `/reload-plugins` or start a new session. If you installed it as `infinite-source@john-claude-skills`, update that marketplace instead: `/plugin marketplace update john-claude-skills`.
+
+After updating the plugin, run `/infinite-source:setup` in each repo that uses it to bring the team's files up to date.
+
 ## Use
 ```
 /infinite-source:setup
