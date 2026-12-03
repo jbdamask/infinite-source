@@ -186,10 +186,59 @@ class Ideas(unittest.TestCase):
         beads = {b["id"]: b for b in self.BEADS}
         todo = ideas.from_comments(issues, beads)
         self.assertEqual([b for b, _ in todo], ["ab-3", "ab-3"])
-        self.assertEqual(todo[0][1], "OWNER RATING: 4/5 accept: useful every Monday [u1]")
+        self.assertTrue(todo[0][1].startswith("OWNER RATING: 4/5 accept: useful every Monday [u1] ("))
         beads["ab-3"] = {**beads["ab-3"], "notes": "\n".join(n for _, n in todo)}
         self.assertEqual(ideas.from_comments(issues, beads), [])
         self.assertEqual([r["stars"] for r in ideas.ratings(beads["ab-3"])], [4, 2])
+
+    def test_later_is_never_a_dislike_and_comes_back_after_twelve_weeks(self):
+        bead = {"id": "ab-4", "title": "Offline mode", "labels": ["idea", "scout:user"],
+                "notes": ideas.note_line(2, ["later"], "good, not this quarter", on="2026-01-01")}
+        r = ideas.ratings(bead)[-1]
+        self.assertEqual((r["stars"], r["later"], r["why"], r["on"]), (2, True, "good, not this quarter", "2026-01-01"))
+        text = ideas.taste(self.BEADS + [bead])
+        self.assertNotIn("Offline mode", text.split("## Disliked")[1].split("## Later")[0])
+        self.assertIn("Offline mode", text.split("## Later")[1])
+        import datetime as dt
+        self.assertEqual(ideas.later([bead], 12, dt.date(2026, 3, 1)), [])
+        self.assertEqual([b["id"] for b, _ in ideas.later([bead], 12, dt.date(2026, 3, 30))], ["ab-4"])
+
+    def test_a_rating_needs_no_comment(self):
+        line = ideas.note_line(4, None, "", on="2026-02-02")
+        self.assertEqual(line, "OWNER RATING: 4/5: (2026-02-02)")
+        r = ideas.ratings({"notes": line})[-1]
+        self.assertEqual((r["stars"], r["why"], r["later"]), (4, "", False))
+        self.assertIn("no comment", ideas.row({"id": "x", "title": "T"}, r))
+        m = ideas.COMMENT.match("Rating: 3/5 reject later: not now")
+        self.assertEqual((m.group(1), m.group(2).split(), m.group(3)), ("3", ["reject", "later"], "not now"))
+
+    def test_similar_ranks_by_meaning_words_not_by_date(self):
+        beads = [
+            {"id": "s-1", "title": "Weekly invoice digest email", "description": "email a summary of unpaid invoices",
+             "labels": ["idea"], "notes": "OWNER RATING: 5/5: saves me a morning"},
+            {"id": "s-2", "title": "Animated mascot", "description": "a cartoon guide that talks",
+             "labels": ["idea"], "notes": "OWNER RATING: 1/5: gimmicky"},
+            {"id": "s-3", "title": "Dark theme", "description": "a dark colour scheme", "labels": ["idea"], "notes": ""},
+            {"id": "s-4", "title": "Invoice digest by email", "description": "email unpaid invoices summary weekly",
+             "labels": ["idea"], "notes": ""}]
+        ranked = ideas.similar("Daily email of overdue invoices", beads)
+        self.assertEqual(ranked[0][1]["id"] in ("s-1", "s-4"), True)
+        report = ideas.similar_report("Weekly invoice digest email of unpaid invoices", beads, "s-4")
+        self.assertLess(report.index("s-1"), report.index("Possible duplicates"))
+        self.assertNotIn("Animated mascot (", report.split("Possible duplicates")[0])
+        self.assertIn("Possible duplicates", ideas.similar_report("Invoice digest by email weekly", beads))
+
+    def test_eval_compares_guesses_made_before_the_rating_with_the_average(self):
+        def b(i, guess, rating, after=False):
+            g, r = f"PREDICTED: {guess}/5: x", f"OWNER RATING: {rating}/5: y"
+            return {"id": f"e-{i}", "labels": ["idea"], "notes": "\n".join([r, g] if after else [g, r])}
+        beads = [b(1, 5, 5), b(2, 1, 1), b(3, 4, 4), b(4, 2, 2), b(5, 5, 1, after=True)]
+        self.assertEqual(ideas.scored(beads), [(5, 5), (1, 1), (4, 4), (2, 2)])
+        text = ideas.evaluate(beads)
+        self.assertIn("4 guesses scored", text)
+        self.assertIn("miss by 0.0 stars", text)
+        self.assertIn("better than guessing the average", text)
+        self.assertIn("at least 3", ideas.evaluate(beads[:2]))
 
 
 if __name__ == "__main__":
