@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Bump the plugin's patch version on every commit, and keep setup.py's VERSION equal to it.
+
+Claude Code sends an installed plugin's users new code only when the version in .claude-plugin/plugin.json
+changes, so a commit without a bump never reaches them. setup.py's VERSION is what the setup writes into each
+repo's infinite-source/VERSION, so it must match. A version you set by hand in plugin.json (different from
+HEAD's) is kept as is and copied to setup.py.
+
+Wired with: git config core.hooksPath .githooks
+"""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+MANIFEST = Path(".claude-plugin/plugin.json")
+SETUP = Path("skills/setup/scripts/setup.py")
+VERSION_LINE = re.compile(r'^VERSION = "[^"]*"$', re.M)
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], capture_output=True, text=True).stdout
+
+
+def version_at(rev: str) -> str:
+    try:
+        return json.loads(git("show", f"{rev}:{MANIFEST}")).get("version", "")
+    except ValueError:
+        return ""
+
+
+if not git("diff", "--cached", "--name-only").strip():
+    sys.exit(0)
+head, staged = version_at("HEAD"), version_at("")
+if staged and staged != head:
+    new = staged
+else:
+    major, minor, patch = (head or "0.0.0").split(".")
+    new = f"{major}.{minor}.{int(patch) + 1}"
+    data = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    data["version"] = new
+    MANIFEST.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    print(f"pre-commit: bumped infinite-source to {new}")
+text = SETUP.read_text(encoding="utf-8")
+if not VERSION_LINE.search(text):
+    sys.exit("pre-commit: no VERSION line in setup.py; nothing committed")
+synced = VERSION_LINE.sub(f'VERSION = "{new}"', text)
+if synced != text:
+    SETUP.write_text(synced, encoding="utf-8")
+    print(f"pre-commit: setup.py VERSION set to {new}")
+subprocess.run(["git", "add", str(MANIFEST), str(SETUP)], check=True)

@@ -71,3 +71,9 @@ Then start the lead with `INFINITE_SOURCE_ROLE=lead claude` and open a GitHub is
         ├── project/            # written once, never overwritten
         └── settings-hooks.json # merged into .claude/settings.json
 ```
+
+## Working on this repo
+Users get new code only when the version in `.claude-plugin/plugin.json` changes. A pre-commit hook bumps the patch version on every commit and keeps `VERSION` in `skills/setup/scripts/setup.py` equal to it (that is the version the setup writes into each repo). For a minor or major release, set the version in `plugin.json` by hand; the hook keeps it and copies it to `setup.py`. Turn the hook on once per clone:
+```
+git config core.hooksPath .githooks
+```
