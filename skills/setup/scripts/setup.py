@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install, or update, the hive agent team in a git repository.
+"""Install, or update, the Infinite Source agent team in a git repository.
 
   setup.py [--repo PATH] [--answers FILE.json] [--name ...] [--user ...] [--fast-tests ...] [--spend ...]
            [--lead ...] [--updates ...] [--human-tasks ...] [--no-github] [--no-commit] [--skip-plugin-check]
@@ -11,7 +11,7 @@ changing anything.
 Two layers. The general layer (template/general: rule files, role briefs, tools, hooks, tests) is the same in
 every repo; each run writes it fresh and reports what changed. The project layer (template/project: vision,
 project rules, product test, principles, checklist, glossary, settings) is written once from the answers and
-never overwritten. A second run needs no answers: it reads hive/project.json.
+never overwritten. A second run needs no answers: it reads infinite-source/project.json.
 
 Answers (flags, or keys in the answers file): name, user (who the product is for and what it is for), fast_tests
 (the project's fast test command), spend (money caps), lead (the lead's bd actor name), updates (where the lead
@@ -35,8 +35,8 @@ HERE = Path(__file__).resolve().parents[1]
 GENERAL = HERE / "template" / "general"
 PROJECT = HERE / "template" / "project"
 HOOKS = HERE / "template" / "settings-hooks.json"
-VERSION = "0.3.5"
-MANIFEST = "hive/general-files.json"
+VERSION = "0.4.0"
+MANIFEST = "infinite-source/general-files.json"
 RENDERED = {".md", ".json"}
 SLOT = re.compile(r"\{\{(\w+)\}\}")
 LABELS = [
@@ -57,10 +57,18 @@ Beads is required: every task the team does is a bead, and the agents, the spawn
 Install it, then run the setup again:
   brew install beads          (or: npm install -g @beads/bd)
 Project page: https://github.com/steveyegge/beads"""
-CLAUDE_START = "<!-- hive:start (managed by /hive:setup; edit outside these markers) -->"
-CLAUDE_END = "<!-- hive:end -->"
+CLAUDE_START = "<!-- infinite-source:start (managed by /infinite-source:setup; edit outside these markers) -->"
+CLAUDE_END = "<!-- infinite-source:end -->"
+OLD_CLAUDE_START = "<!-- hive:start (managed by /hive:setup; edit outside these markers) -->"
+OLD_CLAUDE_END = "<!-- hive:end -->"
+OLD_RENAMES = [  # hive was this plugin's old name; a repo installed under it is moved over (migrate_from_hive)
+    (re.compile(r"(?<![\w.-])hive/"), "infinite-source/"),
+    (re.compile(r"~/\.hive\b"), "~/.infinite-source"),
+    (re.compile(r"HIVE_"), "INFINITE_SOURCE_"),
+    (re.compile(r"/hive:setup"), "/infinite-source:setup"),
+]
 CLAUDE_BLOCK = """## The team
-This repo is run by an agent team: one lead, started with `HIVE_ROLE=lead claude`, and one-shot agents that each do one bead. It requires Beads (`bd`). Start at hive/README.md; this project's own rules are in hive/PROJECT.md."""
+This repo is run by an agent team: one lead, started with `INFINITE_SOURCE_ROLE=lead claude`, and one-shot agents that each do one bead. It requires Beads (`bd`). Start at infinite-source/README.md; this project's own rules are in infinite-source/PROJECT.md."""
 
 
 def sh(args: list[str], cwd: Path, check: bool = False) -> subprocess.CompletedProcess:
@@ -117,11 +125,67 @@ def prerequisites(repo: Path, a) -> Path:
     return Path(r.stdout.strip())
 
 
+# ---- moving a repo over from hive, this plugin's old name ----
+
+def migrate_from_hive(root: Path) -> list[str]:
+    """Move a repo installed as hive to infinite-source. Returns what was done; empty when there was nothing to do.
+
+    The folder moves with git mv. The project layer (files the setup never overwrites) gets its paths rewritten;
+    the general layer is rewritten by write_general as usual, so its manifest only has its keys renamed. Hooks in
+    .claude/settings.json and the CLAUDE.md block are replaced by write_settings and write_claude_md. The runtime
+    folder ~/.hive/<slug> moves to ~/.infinite-source/<slug> unless that already exists."""
+    old, new = root / "hive", root / "infinite-source"
+    if not (old / "project.json").is_file():
+        return []
+    if new.exists():
+        print("STOP: both hive/ and infinite-source/ exist, so nothing was changed. Keep one: move what you need "
+              "out of hive/ and delete it, then run the setup again.")
+        raise SystemExit(2)
+    done = []
+    tracked = sh(["git", "ls-files", "--", "hive"], root).stdout.strip()
+    if tracked:
+        sh(["git", "mv", "hive", "infinite-source"], root, check=True)
+    else:
+        old.rename(new)
+    done.append("moved hive/ to infinite-source/")
+
+    man_path = root / MANIFEST
+    general = set()
+    if man_path.is_file():
+        man = json.loads(man_path.read_text(encoding="utf-8"))
+        man["files"] = {OLD_RENAMES[0][0].sub(OLD_RENAMES[0][1], k): v for k, v in man.get("files", {}).items()}
+        general = set(man["files"])
+        man_path.write_text(json.dumps(man, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    for path in sorted(new.rglob("*")):
+        rel = path.relative_to(root).as_posix()
+        if (not path.is_file() or rel in general or rel == MANIFEST or "__pycache__" in path.parts
+                or path.suffix not in {".md", ".json", ".jsonl", ".txt", ".yaml", ".yml"}):
+            continue
+        text = path.read_text(encoding="utf-8")
+        new_text = text
+        for pat, repl in OLD_RENAMES:
+            new_text = pat.sub(repl, new_text)
+        if new_text != text:
+            path.write_text(new_text, encoding="utf-8")
+            done.append(f"rewrote hive paths in {rel}")
+
+    cfg = json.loads((new / "project.json").read_text(encoding="utf-8"))
+    slug = cfg.get("slug") or slugify(cfg.get("name", root.name))
+    old_rt, new_rt = Path.home() / ".hive" / slug, Path.home() / ".infinite-source" / slug
+    if old_rt.is_dir() and not new_rt.exists():
+        new_rt.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(old_rt), str(new_rt))
+        done.append(f"moved runtime files ~/.hive/{slug} to ~/.infinite-source/{slug}")
+    elif old_rt.is_dir():
+        done.append(f"left ~/.hive/{slug} in place: ~/.infinite-source/{slug} already exists")
+    return done
+
+
 # ---- answers ----
 
 def answers(root: Path, a) -> tuple[dict, bool]:
     """(the project's settings, whether they already existed)."""
-    cfg_path = root / "hive" / "project.json"
+    cfg_path = root / "infinite-source" / "project.json"
     if cfg_path.is_file():
         return json.loads(cfg_path.read_text(encoding="utf-8")), True
     given = json.loads(Path(a.answers).read_text(encoding="utf-8")) if a.answers else {}
@@ -149,7 +213,7 @@ def answers(root: Path, a) -> tuple[dict, bool]:
         "main_branch": branch,
         "remote": "origin",
         "flow_since": dt.date.today().isoformat(),
-        "shared_tree_may_edit": ["hive/", "docs/", ".beads/", "*.md"],
+        "shared_tree_may_edit": ["infinite-source/", "docs/", ".beads/", "*.md"],
         "protected_folders": [],
         "labels": bool(given.get("labels", True)) and not a.no_github,
     }
@@ -188,13 +252,13 @@ def content(src: Path, vals: dict) -> str:
 
 def write_project(root: Path, cfg: dict, report: dict) -> None:
     vals = values(cfg)
-    cfg_path = root / "hive" / "project.json"
+    cfg_path = root / "infinite-source" / "project.json"
     if not cfg_path.is_file():
         cfg_path.parent.mkdir(parents=True, exist_ok=True)
         cfg_path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
-        report["project_created"].append("hive/project.json")
+        report["project_created"].append("infinite-source/project.json")
     else:
-        report["project_kept"].append("hive/project.json")
+        report["project_kept"].append("infinite-source/project.json")
     for src in template_files(PROJECT):
         rel = src.relative_to(PROJECT).as_posix()
         dest = root / rel
@@ -228,7 +292,7 @@ def write_general(root: Path, cfg: dict, report: dict) -> None:
             report["added"].append(rel)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(text, encoding="utf-8")
-        if src.stat().st_mode & 0o111 or rel.startswith(("hive/tools/", "hive/hooks/")) and rel.endswith(".py"):
+        if src.stat().st_mode & 0o111 or rel.startswith(("infinite-source/tools/", "infinite-source/hooks/")) and rel.endswith(".py"):
             dest.chmod(0o755)
     report["dropped"] = sorted(set(old["files"]) - set(new_files))
     man_path.write_text(json.dumps({"version": VERSION, "files": new_files}, indent=1, sort_keys=True) + "\n",
@@ -236,7 +300,8 @@ def write_general(root: Path, cfg: dict, report: dict) -> None:
 
 
 def ours(cmd: str) -> bool:
-    return "/hive/hooks/" in cmd or "/hive/tools/" in cmd or "bd prime" in cmd
+    return any(f"/{d}/{kind}/" in cmd for d in ("infinite-source", "hive") for kind in ("hooks", "tools")) \
+        or "bd prime" in cmd
 
 
 def write_settings(root: Path, report: dict) -> None:
@@ -268,13 +333,15 @@ def write_claude_md(root: Path, report: dict) -> None:
     path = root / "CLAUDE.md"
     block = f"{CLAUDE_START}\n{CLAUDE_BLOCK}\n{CLAUDE_END}"
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    if OLD_CLAUDE_START in text and OLD_CLAUDE_END in text and CLAUDE_START not in text:
+        text = text.replace(OLD_CLAUDE_START, CLAUDE_START).replace(OLD_CLAUDE_END, CLAUDE_END)
     if CLAUDE_START in text and CLAUDE_END in text:
         new = text[:text.index(CLAUDE_START)] + block + text[text.index(CLAUDE_END) + len(CLAUDE_END):]
     else:
         new = (text.rstrip("\n") + "\n\n" if text.strip() else "") + block + "\n"
     if new != text:
         path.write_text(new, encoding="utf-8")
-        report["updated" if text else "added"].append("CLAUDE.md (the hive block only)")
+        report["updated" if text else "added"].append("CLAUDE.md (the Infinite Source block only)")
 
 
 # ---- main ----
@@ -295,9 +362,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--skip-plugin-check", action="store_true")
     a = ap.parse_args(argv)
 
-    print(f"hive setup {VERSION}: installs the agent team (lead, one-shot agents, roles, hooks, tests) under hive/.")
+    print(f"Infinite Source setup {VERSION}: installs the agent team (lead, one-shot agents, roles, hooks, tests) under infinite-source/.")
     print(BEADS_REQUIRED + "\n")
     root = prerequisites(Path(a.repo).resolve(), a)
+    migrated = migrate_from_hive(root)
+    if migrated:
+        print("Moving this repo over from hive, the plugin's old name:")
+        for line in migrated:
+            print("  " + line)
     cfg, existed = answers(root, a)
     report = {k: [] for k in ("added", "updated", "local_edits_replaced", "unchanged", "project_created",
                               "project_kept")}
@@ -315,9 +387,9 @@ def main(argv: list[str]) -> int:
     write_settings(root, report)
     write_claude_md(root, report)
     for tool in ("roles.py", "brief.py"):
-        r = sh([sys.executable, f"hive/tools/{tool}", "build"], root)
+        r = sh([sys.executable, f"infinite-source/tools/{tool}", "build"], root)
         if r.returncode != 0:
-            print(f"STOP: hive/tools/{tool} build failed:\n{r.stdout}{r.stderr}")
+            print(f"STOP: infinite-source/tools/{tool} build failed:\n{r.stdout}{r.stderr}")
             return 1
 
     if report["from_version"] == VERSION:
@@ -335,13 +407,13 @@ def main(argv: list[str]) -> int:
     for rel in report.get("dropped", []):
         print(f"  no longer part of the general layer (left in place; delete it if unused): {rel}")
 
-    t = subprocess.run([sys.executable, "-m", "unittest", "discover", "-q", "-s", "hive/tests"], cwd=root,
+    t = subprocess.run([sys.executable, "-m", "unittest", "discover", "-q", "-s", "infinite-source/tests"], cwd=root,
                        capture_output=True, text=True)
     tail = (t.stdout + t.stderr).strip().splitlines()[-3:]
-    print("hive/tests: " + " | ".join(tail))
+    print("infinite-source/tests: " + " | ".join(tail))
     if t.returncode != 0:
         print("STOP: the team's tests fail; nothing was committed. Full output: "
-              "python3 -m unittest discover -s hive/tests")
+              "python3 -m unittest discover -s infinite-source/tests")
         print(t.stdout + t.stderr)
         return 1
 
@@ -354,23 +426,36 @@ def main(argv: list[str]) -> int:
               + ", ".join(n for n, _, _ in LABELS))
 
     if not a.no_commit:
-        paths = ["hive", ".beads", ".claude/settings.json", ".claude/agents", "CLAUDE.md"]
+        paths = ["infinite-source", ".beads", ".claude/settings.json", ".claude/agents", "CLAUDE.md"]
         sh(["git", "add", "--", *[p for p in paths if (root / p).exists()]], root, check=True)
         if sh(["git", "diff", "--cached", "--quiet"], root).returncode != 0:
             old = report["from_version"]
-            msg = (f"Update the hive team layer {old} -> {VERSION}" if old and old != VERSION
-                   else f"Update the hive team layer {VERSION}" if old else f"Install the hive team layer {VERSION}")
+            msg = (f"Update the Infinite Source team layer {old} -> {VERSION}" if old and old != VERSION
+                   else f"Update the Infinite Source team layer {VERSION}" if old else f"Install the Infinite Source team layer {VERSION}")
+            if migrated:
+                msg = f"Move the agent team from hive to Infinite Source {VERSION}"
             sh(["git", "commit", "-q", "-m", msg], root, check=True)
             print("committed: " + sh(["git", "log", "-1", "--format=%h %s"], root).stdout.strip())
         else:
             print("nothing to commit: the repo already matches")
 
+    if migrated:
+        left = sh(["git", "grep", "-n", "-I", "-E", r"(^|[^.\w-])hive/|HIVE_ROLE|~/\.hive", "--", ":!infinite-source", ":!.beads"],
+                  root).stdout.strip().splitlines()
+        print("\nThis repo now runs as Infinite Source. Restart the lead with the new command below; "
+              "a lead started as HIVE_ROLE=lead gets no runbook. The stop switch is now ~/.infinite-source/STOP. "
+              "Open beads written before the move may still name hive/ paths in their Read lists; fix those with "
+              "bd update before spawning them.")
+        if left:
+            print("These lines outside the team's files still name hive paths; update them by hand:")
+            for line in left[:20]:
+                print("  " + line)
     print("\nNext:")
-    print("  1. Start the lead in this repo:  HIVE_ROLE=lead claude")
+    print("  1. Start the lead in this repo:  INFINITE_SOURCE_ROLE=lead claude")
     print("  2. Open a GitHub issue with one sentence on what you want to see. The lead takes it from there.")
     if not existed:
-        print("  Then rewrite the drafts in hive/VISION.md, hive/PROJECT.md, hive/PRINCIPLES.md and "
-              "hive/strategy/PRODUCT-TEST.md in your own words.")
+        print("  Then rewrite the drafts in infinite-source/VISION.md, infinite-source/PROJECT.md, infinite-source/PRINCIPLES.md and "
+              "infinite-source/strategy/PRODUCT-TEST.md in your own words.")
     return 0
 
 
