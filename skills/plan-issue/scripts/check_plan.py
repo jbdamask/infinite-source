@@ -5,7 +5,8 @@ Usage: python3 check_plan.py <plan.json> [--root <repo dir>] [--issue <n>]
 
 Fails (exit 1, one FAIL line per problem) when:
   - a key is missing or repeated, or an edge or parent_key names a key that is not in the plan
-  - there is not exactly one epic, or a non-epic node has no parent
+  - there is more than one epic, or none while a node has no parent_id (an epic created first is named by
+    parent_id), or a non-epic node has no parent
   - a non-epic node has no acceptance_criteria, or none of its lines can be settled by a command or an
     observation, or a line is one of the known vague phrases
   - the blocking edges plus parent links contain a cycle
@@ -65,8 +66,10 @@ def main() -> int:
             fails.append(f"key {k}: used twice")
         by_key[k] = n
     epics = [k for k in keys if by_key[k].get("type") == "epic"]
-    if len(epics) != 1:
-        fails.append(f"plan has {len(epics)} epics; it needs exactly one")
+    if len(epics) > 1 or (not epics and not all(by_key[k].get("parent_id") or by_key[k].get("parent_key")
+                                                 for k in by_key)):
+        fails.append(f"plan has {len(epics)} epics; it needs exactly one, or parent_id on its beads naming the epic "
+                     "already created")
 
     parent = {}
     for k, n in by_key.items():

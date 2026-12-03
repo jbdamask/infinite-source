@@ -1,5 +1,6 @@
 """The team's tools: the spec brief check, the issue check, the rule budget, generated files, rule pointers, scratch,
 the lead's job records."""
+import os
 import re
 import subprocess
 import sys
@@ -12,6 +13,7 @@ sys.path.insert(0, str(ROOT / "infinite-source" / "tools"))
 import crons  # noqa: E402
 import ideas  # noqa: E402
 import issue_check  # noqa: E402
+import progress  # noqa: E402
 import scratch  # noqa: E402
 import spec_brief  # noqa: E402
 import team_use  # noqa: E402
@@ -73,6 +75,24 @@ class SpecBrief(unittest.TestCase):
         self.assertEqual(rt([verdict, full]), [])
         self.assertIn("no later comment", rt([full, verdict])[0])
         self.assertEqual(rt([verdict, full, {"body": "**HOLDS**"}]), [])
+
+
+class Progress(unittest.TestCase):
+    def test_the_latest_step_with_its_age(self):
+        import datetime as dt
+        t = dt.datetime(2026, 12, 3, 12, 0, tzinfo=dt.timezone.utc)
+        lines = ["2026-12-03T11:50:00Z read the spec", "2026-12-03T11:58:00Z drafting: 10 beads so far"]
+        self.assertEqual(progress.summary("plan-42", lines, t),
+                         "plan-42: drafting: 10 beads so far (step 2, 2 min ago; started 10 min ago)")
+        self.assertIn("no progress", progress.summary("plan-9", []))
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["INFINITE_SOURCE_HOME"] = d
+            try:
+                progress.record("plan-42", "cold read", t)
+                self.assertEqual((Path(d) / progress.project.slug() / "progress" / "plan-42.log").read_text(),
+                                 "2026-12-03T12:00:00Z cold read\n")
+            finally:
+                del os.environ["INFINITE_SOURCE_HOME"]
 
 
 class IssueCheck(unittest.TestCase):
