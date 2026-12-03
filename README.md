@@ -103,10 +103,14 @@ Without them, updates and questions stay in the lead's terminal. You can add the
 
 ## Rating ideas
 Every idea the team weighs is kept as a closed bead labelled `idea`. Rate them, and each week's idea round learns from it:
-- On a `proposal` issue, comment `Rating: 4/5 accept: love it, but keep it to one screen`. Stars are 1 to 5, accept or reject is optional, and the reason is what the scouts learn from.
+- On a `proposal` issue, comment `Rating: 4/5 accept: love it, but keep it to one screen`. Stars are 1 to 5 and always needed. Accept or reject is optional, and so is the reason, though the reason teaches the most. Add `later` for a good idea at the wrong time (`Rating: 3/5 later: not this quarter`): it is never read as a dislike, and it comes back after 12 weeks.
 - For an idea in the strategist's weekly report that never became an issue, reply with its id, for example `rate t-u74 1/5 reject: gimmicky; nothing like this again`. The lead records it at its next hourly check-in (ratings left as comments on proposal issues are picked up once a week, just before the next idea round), or you run `python3 infinite-source/tools/ideas.py rate t-u74 1 reject "gimmicky; nothing like this again"`.
 
-Before each round the scouts and the strategist read `python3 infinite-source/tools/ideas.py taste`: what you loved and what you disliked, in your words, and how each scout's ideas rate on average. They lean toward the first and bring nothing in the direction of a one- or two-star idea. No model is retrained; the team gets better because your words go into every round.
+How the team learns your taste (the Taste Engine, `infinite-source/tools/ideas.py`):
+- **Similar, not recent.** Before a scout hands in an idea, and before the strategist ranks one, `ideas.py similar` finds the rated ideas most like it by the words they share, with your stars and your reasons. A new idea close to one you gave one or two stars is dropped; one close to an idea you loved is favoured. The same check catches an idea the team has proposed before.
+- **Guess first, then check.** Before you see an idea, the strategist records its guess of your stars (`ideas.py predict`). Once you rate it, `ideas.py eval` compares the guesses with your ratings and with simply guessing your average rating every time. That line is in every weekly report, so you can see whether the team is actually learning what you like.
+
+No model is retrained; the team gets better because the ratings and words that bear on each new idea are put in front of the agents that judge it.
 
 ## Structure
 ```
