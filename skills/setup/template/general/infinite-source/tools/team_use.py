@@ -28,7 +28,7 @@ import project  # noqa: E402
 ROOT = project.ROOT
 TEAM_RULE_FILES = ["infinite-source/BRIEF.md", "infinite-source/TEAM.md", "infinite-source/LEAD.md", "infinite-source/BUILD.md", "infinite-source/FIXES.md",
                    "infinite-source/WRITING.md", "infinite-source/CRONS.md", "infinite-source/STRATEGIST.md", "infinite-source/GARDENER.md", "infinite-source/RED-TEAM.md",
-                   "infinite-source/EXPERIENCE.md", "infinite-source/FRESH-EYES.md", "infinite-source/PRODUCT-REVIEW.md", ".beads/PLANNING.md"]
+                   "infinite-source/EXPERIENCE.md", "infinite-source/FRESH-EYES.md", "infinite-source/PRODUCT-REVIEW.md"]
 PROJECT_RULE_FILES = ["infinite-source/PROJECT.md", "infinite-source/PRINCIPLES.md", "infinite-source/REVIEW-CHECKLIST.md"]
 TEAM_BUDGET = 150
 DOC = re.compile(r"((?:infinite-source|docs|\.beads)/[\w./-]+\.md|CLAUDE\.md|README\.md)")

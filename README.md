@@ -28,7 +28,6 @@ A team of agents that can not only build your product, but imagine new features 
 
 It also needs:
 - the GitHub CLI, `gh`, authenticated for the repo (or run with `--no-github` and create the labels later);
-- the [beads-planner](https://github.com/jbdamask/john-claude-skills/tree/main/plugins/beads-planner) plugin, 0.2.0 or later (`/plugin marketplace add jbdamask/john-claude-skills`, then `/plugin install beads-planner@john-claude-skills`), which the lead uses to turn an approved spec into beads;
 - `python3` (the tools and tests use the standard library only) and `jq` (for the agent-brief hook).
 
 ## What you get
@@ -115,13 +114,17 @@ Before each round the scouts and the strategist read `python3 infinite-source/to
 ├── .claude-plugin/
 │   ├── plugin.json
 │   └── marketplace.json        # this repo is its own marketplace
-└── skills/setup/
-    ├── SKILL.md
-    ├── scripts/setup.py
-    └── template/
-        ├── general/            # copied into the repo on every run
-        ├── project/            # written once, never overwritten
-        └── settings-hooks.json # merged into .claude/settings.json
+└── skills/
+    ├── setup/                  # /infinite-source:setup
+    │   ├── SKILL.md
+    │   ├── scripts/setup.py
+    │   └── template/
+    │       ├── general/            # copied into the repo on every run
+    │       ├── project/            # written once, never overwritten
+    │       └── settings-hooks.json # merged into .claude/settings.json
+    └── plan-issue/             # /infinite-source:plan-issue, run by the lead
+        ├── SKILL.md            # breaks an approved spec into beads
+        └── scripts/check_plan.py
 ```
 
 ## Working on this repo
