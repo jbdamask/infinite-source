@@ -89,5 +89,47 @@ class Land(unittest.TestCase):
         self.assertEqual(self.land().returncode, 2)
 
 
+    def test_auto_finds_the_projects_tests_and_lands_without_any(self):
+        self.config("auto")
+        (self.work / "x").write_text("1")
+        git(self.work, "add", ".")
+        git(self.work, "commit", "-q", "-m", "no project tests yet")
+        r = self.land()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("no project tests found yet", r.stdout)
+        (self.work / "Makefile").write_text("test:\n\ttest -s ok\n")
+        (self.work / "ok").write_text("")
+        git(self.work, "add", ".")
+        git(self.work, "commit", "-q", "-m", "a failing make test")
+        before = self.remote_head()
+        r = self.land()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("running the fast tests on the merge: make test", r.stdout)
+        self.assertEqual(self.remote_head(), before)
+
+
+class Detect(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        sys.path.insert(0, str(ROOT / "infinite-source" / "tools"))
+        import land
+        self.detect = land.detect_tests
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_each_kind_of_project(self):
+        self.assertIsNone(self.detect(self.tmp))
+        (self.tmp / "package.json").write_text(json.dumps({"scripts": {"test": "echo \"Error: no test specified\" && exit 1"}}))
+        self.assertIsNone(self.detect(self.tmp))
+        (self.tmp / "package.json").write_text(json.dumps({"scripts": {"test": "vitest run"}}))
+        self.assertEqual(self.detect(self.tmp), "npm test --silent")
+        (self.tmp / "package.json").unlink()
+        (self.tmp / "tests").mkdir()
+        self.assertRegex(self.detect(self.tmp), r"-m (pytest -q|unittest discover -q -s tests)$")
+        (self.tmp / "tests").rmdir()
+        (self.tmp / "go.mod").write_text("module x")
+        self.assertEqual(self.detect(self.tmp), "go test ./...")
+
 if __name__ == "__main__":
     unittest.main()

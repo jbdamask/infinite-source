@@ -2,7 +2,7 @@
 """Install, or update, the Infinite Source agent team in a git repository.
 
   setup.py [--repo PATH] [--answers FILE.json] [--name ...] [--user ...] [--fast-tests ...] [--spend ...]
-           [--lead ...] [--updates ...] [--human-tasks ...] [--no-github] [--no-commit]
+           [--lead ...] [--updates ...] [--human-tasks ...] [--no-github] [--no-commit] [--push]
 
 The team needs Beads (bd): every task is a bead, and the agents, the spawn gate and the planner all read it.
 It also needs the gh command. Without bd the setup stops before changing anything.
@@ -13,10 +13,13 @@ project rules, product test, principles, checklist, glossary, settings) is writt
 never overwritten. A second run needs no answers: it reads infinite-source/project.json.
 
 Answers (flags, or keys in the answers file): name, user (who the product is for and what it is for), fast_tests
-(the project's fast test command), spend (money caps), lead (the lead's bd actor name), updates (where the lead
+(optional: the project's fast test command; default "auto", which land.py works out from the repo's files), spend (money caps), lead (the lead's bd actor name), updates (where the lead
 posts brief technical updates; a Slack DM is recommended), human_tasks (where the lead puts questions and tasks
 only the owner can do; a human task board in any tool the lead has a connector for, such as Notion, Linear or Jira, is recommended), labels (true/false: create the GitHub
-labels now; --no-github means false).
+labels now; default true; --no-github means false).
+
+The setup skill runs this twice on a first install: once with --no-commit, then, after it has written the project
+files from the user's spec or interview, again with no answers to test, commit and (with --push) push.
 """
 from __future__ import annotations
 
@@ -34,7 +37,7 @@ HERE = Path(__file__).resolve().parents[1]
 GENERAL = HERE / "template" / "general"
 PROJECT = HERE / "template" / "project"
 HOOKS = HERE / "template" / "settings-hooks.json"
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 MANIFEST = "infinite-source/general-files.json"
 RENDERED = {".md", ".json"}
 SLOT = re.compile(r"\{\{(\w+)\}\}")
@@ -83,6 +86,9 @@ def sha(text: str) -> str:
 
 def slugify(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "project"
+
+
+PROJECT_DOCS = {"VISION.md", "PROJECT.md", "PRINCIPLES.md", "REVIEW-CHECKLIST.md", "strategy/PRODUCT-TEST.md"}
 
 
 # ---- prerequisites ----
@@ -169,7 +175,7 @@ def answers(root: Path, a) -> tuple[dict, bool]:
     for key in ("name", "user", "fast_tests", "spend", "lead", "updates", "human_tasks"):
         if getattr(a, key, None):
             given[key] = getattr(a, key)
-    missing = [k for k in ("name", "user", "fast_tests") if not given.get(k)]
+    missing = [k for k in ("name", "user") if not given.get(k)]
     if missing:
         print("STOP: these answers are needed for a first install, so nothing was changed: " + ", ".join(missing))
         raise SystemExit(2)
@@ -181,7 +187,7 @@ def answers(root: Path, a) -> tuple[dict, bool]:
         "owner": given.get("owner") or owner.split()[0],
         "lead": given.get("lead") or "lead",
         "user": given["user"].strip(),
-        "fast_tests": given["fast_tests"],
+        "fast_tests": (given.get("fast_tests") or "auto").strip(),
         "spend": given.get("spend") or "No pay-per-use API spend without the owner's yes; the cap is $0",
         "updates": (given.get("updates") or "").strip()
         or "the lead's terminal session. DRAFT: a Slack DM is recommended, so updates reach the owner away from the terminal",
@@ -336,6 +342,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--human-tasks", dest="human_tasks")
     ap.add_argument("--no-github", action="store_true")
     ap.add_argument("--no-commit", action="store_true")
+    ap.add_argument("--push", action="store_true", help="push the setup commit to the current branch's remote")
     a = ap.parse_args(argv)
 
     print(f"Infinite Source setup {VERSION}: installs the agent team (lead, one-shot agents, roles, hooks, tests) under infinite-source/.")
@@ -406,6 +413,8 @@ def main(argv: list[str]) -> int:
         sh(["git", "add", "--", *[p for p in paths if (root / p).exists()]], root, check=True)
         if sh(["git", "diff", "--cached", "--quiet"], root).returncode != 0:
             old = report["from_version"]
+            if not sh(["git", "ls-tree", "--name-only", "HEAD", "infinite-source/VERSION"], root).stdout.strip():
+                old = ""  # nothing committed yet: a first install run in two steps
             msg = (f"Update the Infinite Source team layer {old} -> {VERSION}" if old and old != VERSION
                    else f"Update the Infinite Source team layer {VERSION}" if old else f"Install the Infinite Source team layer {VERSION}")
             if migrated:
@@ -426,12 +435,20 @@ def main(argv: list[str]) -> int:
             print("These lines outside the team's files still name hive paths; update them by hand:")
             for line in left[:20]:
                 print("  " + line)
-    print("\nNext:")
-    print("  1. Start the lead in this repo:  INFINITE_SOURCE_ROLE=lead claude")
-    print("  2. Open a GitHub issue with one sentence on what you want to see. The lead takes it from there.")
-    if not existed:
-        print("  Then rewrite the drafts in infinite-source/VISION.md, infinite-source/PROJECT.md, infinite-source/PRINCIPLES.md and "
-              "infinite-source/strategy/PRODUCT-TEST.md in your own words.")
+    if a.push and not a.no_commit:
+        branch = sh(["git", "symbolic-ref", "--short", "HEAD"], root).stdout.strip()
+        remote = cfg.get("remote", "origin")
+        if sh(["git", "remote", "get-url", remote], root).returncode != 0:
+            print(f"push: skipped; this repo has no remote named {remote}")
+        else:
+            r = sh(["git", "push", "-q", "-u", remote, f"HEAD:{branch}"], root)
+            print(f"pushed: {remote}/{branch}" if r.returncode == 0 else "push failed: " + r.stderr.strip()[-300:])
+    drafts = sorted(p.relative_to(root).as_posix() for p in (root / "infinite-source").rglob("*.md")
+                    if p.is_file() and "DRAFT" in p.read_text(encoding="utf-8", errors="replace")
+                    and p.relative_to(root / "infinite-source").as_posix() in PROJECT_DOCS)
+    if drafts:
+        print("still marked DRAFT: " + ", ".join(drafts))
+    print("\nStart the team in a new Claude session in this folder: INFINITE_SOURCE_ROLE=lead claude")
     return 0
 
 
