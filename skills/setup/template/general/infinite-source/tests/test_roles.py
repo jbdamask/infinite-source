@@ -20,6 +20,7 @@ GATE = ROOT / "infinite-source" / "hooks" / "spawn_gate.py"
 BEADS = {
     "ab-gard": {"status": "open", "dependencies": [], "labels": ["role:gardener"]},
     "ab-plain": {"status": "open", "dependencies": [], "labels": []},
+    "ab-idea": {"status": "open", "dependencies": [], "labels": ["idea", "scout:way-out-there"]},
     "ab-later": {"status": "open", "dependencies": [{"id": "ab-first", "dependency_type": "blocks", "status": "open"}],
                  "labels": []},
 }
@@ -110,6 +111,11 @@ class SpawnGate(unittest.TestCase):
     def test_plain_agent_and_the_beadless_role_pass(self):
         self.assertIsNone(gate("Your name: e-ab-plain. Do bead ab-plain.")[0])
         self.assertIsNone(gate("Read the attached work and answer.", "fresh-eyes-reader")[0])
+
+    def test_an_idea_record_left_open_is_refused(self):
+        out, rec = gate("Your name: e-ab-idea. Do bead ab-idea.")
+        self.assertEqual(rec["decision"], "idea_record")
+        self.assertIn("bd close ab-idea", out["permissionDecisionReason"])
 
     def test_bead_with_an_open_blocker_is_refused(self):
         out, rec = gate("Your name: e-ab-later. Do bead ab-later.")
