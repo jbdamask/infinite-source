@@ -38,6 +38,7 @@
         {"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR\"/infinite-source/hooks/no_email.py"},
         {"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR\"/infinite-source/hooks/no_push_main.py"},
         {"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR\"/infinite-source/hooks/no_close_blocked.py", "timeout": 30},
+        {"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR\"/infinite-source/hooks/approval_gate.py", "timeout": 90},
         {"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR\"/infinite-source/hooks/worktree_write_guard.py"}
       ]
     },

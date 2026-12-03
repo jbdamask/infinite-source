@@ -17,6 +17,7 @@ HOOKS = ROOT / "infinite-source" / "hooks"
 LIMIT = 8500
 sys.path.insert(0, str(HOOKS))
 sys.path.insert(0, str(ROOT / "infinite-source" / "tools"))
+import approval_gate  # noqa: E402
 import no_close_blocked  # noqa: E402
 import no_push_main  # noqa: E402
 import shared_tree_guard  # noqa: E402
@@ -78,6 +79,11 @@ class Sizes(unittest.TestCase):
         if "no_push_main.py" in cmd:
             return context(hook("no_push_main.py", {"tool_name": "Bash", "agent_id": "a",
                                                     "tool_input": {"command": "git push origin HEAD:main"}}))
+        if "approval_gate.py" in cmd:
+            import spec_brief
+            return approval_gate.deny([spec_brief.red_team_problems([{"body": "DOES NOT HOLD\n1. x"}])[0],
+                                       "1 words; the limit is 200. Move detail to the spec file" + "x" * 40,
+                                       'missing part "**You will not get**"'])
         if "no_close_blocked.py" in cmd:
             return json.dumps(no_close_blocked.deny({"x-1": ["x-2", "x-3"]}))
         if "worktree_write_guard.py" in cmd:
@@ -158,6 +164,14 @@ class Guards(unittest.TestCase):
     def test_no_email(self):
         self.assertTrue(denied(hook("no_email.py", {"tool_name": "Bash", "tool_input": {"command": "x a@b.co"}})))
         self.assertEqual(hook("no_email.py", {"tool_name": "Bash", "tool_input": {"command": "git log"}}), "")
+
+    def test_approval_gate_reads_the_label_edit(self):
+        self.assertEqual(approval_gate.issues_sent_for_approval(
+            "gh issue edit 12 --remove-label drafting --add-label pending_approval"), ["12"])
+        self.assertEqual(approval_gate.issues_sent_for_approval(
+            "cd x && gh issue edit https://github.com/o/r/issues/9 --add-label=a,pending_approval"), ["9"])
+        self.assertEqual(approval_gate.issues_sent_for_approval("gh issue edit 12 --add-label approved_spec"), [])
+        self.assertEqual(approval_gate.issues_sent_for_approval("gh issue edit 12 --remove-label pending_approval"), [])
 
     def test_no_close_blocked_reads_the_close(self):
         recs = no_close_blocked.closes('BEADS_ACTOR=e bd close ab-1 --reason "x: done"')
