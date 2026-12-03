@@ -16,6 +16,12 @@ Hooks and tools hold the agents to the process, so it rests on code rather than 
 
 Each agent does one task and exits. What it learned goes on the task in Beads, so a crash or a context reset loses nothing, and no idle agent pays to rebuild its context while it waits. The rules stay small: a test caps them at 150 lines, and a weekly gardener report shows which ones cost more than they return.
 
+## Why the name
+
+Most of the value is in the process above: a request goes in as one sentence and comes out as tested, reviewed code. The team also does something less common. Every week four scouts propose what the product could become next, and one of them, `way-out-there`, is told to imagine features its user would never have thought of but would use on an ordinary day. The strategist ranks the ideas, the red team tests them, and the best reach you as proposals. You rate them, and the next round learns your taste. Approve one and the same team writes the spec and builds it.
+
+A team that keeps imagining your product's next features, and then writes the code for the ones you approve, is where the name comes from: Infinite Source.
+
 ## Requires Beads
 
 **The team requires [Beads](https://github.com/steveyegge/beads), the `bd` task tracker.** Every task is a bead, and the agents, the spawn gate and the planner all read it. Without `bd` the setup stops before changing anything and tells you how to install it (`brew install beads`, or `npm install -g @beads/bd`).
