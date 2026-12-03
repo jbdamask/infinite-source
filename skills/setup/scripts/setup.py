@@ -2,11 +2,10 @@
 """Install, or update, the Infinite Source agent team in a git repository.
 
   setup.py [--repo PATH] [--answers FILE.json] [--name ...] [--user ...] [--fast-tests ...] [--spend ...]
-           [--lead ...] [--updates ...] [--human-tasks ...] [--no-github] [--no-commit] [--skip-plugin-check]
+           [--lead ...] [--updates ...] [--human-tasks ...] [--no-github] [--no-commit]
 
 The team needs Beads (bd): every task is a bead, and the agents, the spawn gate and the planner all read it.
-It also needs the gh command and the beads-planner plugin, 0.2.0 or later. Without bd the setup stops before
-changing anything.
+It also needs the gh command. Without bd the setup stops before changing anything.
 
 Two layers. The general layer (template/general: rule files, role briefs, tools, hooks, tests) is the same in
 every repo; each run writes it fresh and reports what changed. The project layer (template/project: vision,
@@ -35,7 +34,7 @@ HERE = Path(__file__).resolve().parents[1]
 GENERAL = HERE / "template" / "general"
 PROJECT = HERE / "template" / "project"
 HOOKS = HERE / "template" / "settings-hooks.json"
-VERSION = "0.6.7"
+VERSION = "0.7.0"
 MANIFEST = "infinite-source/general-files.json"
 RENDERED = {".md", ".json"}
 SLOT = re.compile(r"\{\{(\w+)\}\}")
@@ -50,7 +49,7 @@ LABELS = [
 BEADS_REQUIRED = """\
 This team requires Beads, the bd task tracker (https://github.com/steveyegge/beads).
 Every task is a bead, and the agents, the spawn gate and the planner all read it.
-It also needs the gh command (https://cli.github.com) and the beads-planner plugin, 0.2.0 or later."""
+It also needs the gh command (https://cli.github.com)."""
 NO_BD = """\
 STOP: bd (Beads) is not installed, so nothing was changed.
 Beads is required: every task the team does is a bead, and the agents, the spawn gate and the planner all read it.
@@ -88,23 +87,6 @@ def slugify(name: str) -> str:
 
 # ---- prerequisites ----
 
-def planner_version() -> str | None:
-    path = Path.home() / ".claude" / "plugins" / "installed_plugins.json"
-    try:
-        plugins = json.loads(path.read_text(encoding="utf-8")).get("plugins", {})
-    except (OSError, ValueError):
-        return None
-    versions = [e.get("version", "") for k, v in plugins.items() if k.split("@")[0] == "beads-planner"
-                for e in (v if isinstance(v, list) else [v])]
-    return max(versions, key=lambda s: tuple(int(x) for x in re.findall(r"\d+", s)), default=None)
-
-
-def at_least(version: str | None, want: str) -> bool:
-    if not version:
-        return False
-    return tuple(int(x) for x in re.findall(r"\d+", version)[:3]) >= tuple(int(x) for x in want.split("."))
-
-
 def prerequisites(repo: Path, a) -> Path:
     if shutil.which("bd") is None:
         print(NO_BD)
@@ -116,12 +98,6 @@ def prerequisites(repo: Path, a) -> Path:
     if shutil.which("gh") is None and not a.no_github:
         print("STOP: the gh command is not installed, so nothing was changed. The team works on GitHub issues: "
               "install it from https://cli.github.com, or run with --no-github to skip the labels for now.")
-        raise SystemExit(3)
-    if not a.skip_plugin_check and not at_least(planner_version(), "0.2.0"):
-        print(f"STOP: the beads-planner plugin 0.2.0 or later is not installed (found: {planner_version()}), so "
-              "nothing was changed. The lead uses it to turn an approved spec into beads. Install it with: "
-              "claude plugin marketplace add jbdamask/john-claude-skills, then "
-              "claude plugin install beads-planner@john-claude-skills")
         raise SystemExit(3)
     return Path(r.stdout.strip())
 
@@ -360,7 +336,6 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--human-tasks", dest="human_tasks")
     ap.add_argument("--no-github", action="store_true")
     ap.add_argument("--no-commit", action="store_true")
-    ap.add_argument("--skip-plugin-check", action="store_true")
     a = ap.parse_args(argv)
 
     print(f"Infinite Source setup {VERSION}: installs the agent team (lead, one-shot agents, roles, hooks, tests) under infinite-source/.")

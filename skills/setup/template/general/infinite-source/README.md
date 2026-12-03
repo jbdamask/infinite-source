@@ -2,7 +2,7 @@
 
 Everything the agent team needs lives here, apart from the product's code. Installed by the `/infinite-source:setup` skill (version in infinite-source/VERSION). A second run of the setup updates the team's files and never touches the project's.
 
-**Requires Beads** (the `bd` task tracker, https://github.com/steveyegge/beads): every task is a bead, and the agents, the spawn gate and the planner all read it. Also the `gh` command and the beads-planner plugin, 0.2.0 or later.
+**Requires Beads** (the `bd` task tracker, https://github.com/steveyegge/beads): every task is a bead, and the agents, the spawn gate and the planner all read it. Also the `gh` command.
 
 Start the lead with `INFINITE_SOURCE_ROLE=lead claude` in the repo root. Then open a GitHub issue with one sentence on what you want to see.
 
@@ -18,7 +18,6 @@ Start the lead with `INFINITE_SOURCE_ROLE=lead claude` in the repo root. Then op
 | infinite-source/CRONS.md | The lead's scheduled jobs |
 | infinite-source/ROLES.json | The roles, built into .claude/agents/ by infinite-source/tools/roles.py |
 | infinite-source/STRATEGIST.md, infinite-source/GARDENER.md, infinite-source/RED-TEAM.md, infinite-source/EXPERIENCE.md, infinite-source/FRESH-EYES.md, infinite-source/PRODUCT-REVIEW.md | Role briefs |
-| .beads/PLANNING.md | Conventions for the beads-planner plugin |
 | infinite-source/tools/ | roles, brief, generated, land, scratch, spec_brief, issue_check, team_use, term, crons, ideas |
 | infinite-source/hooks/ | The guards (wired in .claude/settings.json) |
 | infinite-source/tests/ | Tests for all of it: `python3 -m unittest discover -s infinite-source/tests` |
