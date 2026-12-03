@@ -35,7 +35,7 @@ HERE = Path(__file__).resolve().parents[1]
 GENERAL = HERE / "template" / "general"
 PROJECT = HERE / "template" / "project"
 HOOKS = HERE / "template" / "settings-hooks.json"
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 MANIFEST = "infinite-source/general-files.json"
 RENDERED = {".md", ".json"}
 SLOT = re.compile(r"\{\{(\w+)\}\}")
@@ -120,6 +120,7 @@ def prerequisites(repo: Path, a) -> Path:
     if not a.skip_plugin_check and not at_least(planner_version(), "0.2.0"):
         print(f"STOP: the beads-planner plugin 0.2.0 or later is not installed (found: {planner_version()}), so "
               "nothing was changed. The lead uses it to turn an approved spec into beads. Install it with: "
+              "claude plugin marketplace add jbdamask/john-claude-skills, then "
               "claude plugin install beads-planner@john-claude-skills")
         raise SystemExit(3)
     return Path(r.stdout.strip())

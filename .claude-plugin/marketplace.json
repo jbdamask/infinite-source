@@ -1,0 +1,16 @@
+{
+  "name": "infinite-source",
+  "owner": {
+    "name": "John Damask"
+  },
+  "description": "Infinite Source: an agent team for Claude Code, installed into any repo with one command.",
+  "plugins": [
+    {
+      "name": "infinite-source",
+      "description": "Sets up an agent team in any repo with /infinite-source:setup: one lead, one-shot agents that each do one bead, eight role agents, the build flow from GitHub issue to finished feature, guard hooks, a landing tool and their tests. Requires Beads (bd), gh and beads-planner 0.2.0 or later.",
+      "source": "./",
+      "strict": false,
+      "version": "0.4.1"
+    }
+  ]
+}

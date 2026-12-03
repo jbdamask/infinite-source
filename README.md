@@ -22,7 +22,7 @@ Each agent does one task and exits. What it learned goes on the task in Beads, s
 
 It also needs:
 - the GitHub CLI, `gh`, authenticated for the repo (or run with `--no-github` and create the labels later);
-- the [beads-planner](../beads-planner) plugin, 0.2.0 or later, which the lead uses to turn an approved spec into beads;
+- the [beads-planner](https://github.com/jbdamask/john-claude-skills/tree/main/plugins/beads-planner) plugin, 0.2.0 or later (`/plugin marketplace add jbdamask/john-claude-skills`, then `/plugin install beads-planner@john-claude-skills`), which the lead uses to turn an approved spec into beads;
 - `python3` (the tools and tests use the standard library only) and `jq` (for the agent-brief hook).
 
 ## What you get
@@ -36,13 +36,15 @@ It also needs:
 ## Two layers
 The **general layer** is the same in every repo, and each run of the setup brings it up to date (`infinite-source/VERSION` says which version). The **project layer** is yours: your vision, product test, the checks every feature passes, your never-do list, the product reviewer's checklist and your glossary. The setup writes it once from eight questions, marks what you did not say as DRAFT, and never overwrites it.
 
-## Renamed from hive
-This plugin was called hive until 0.4.0. Run `/infinite-source:setup` in a repo that has a `hive/` folder and the setup moves it over: it renames the folder to `infinite-source/` with `git mv`, rewrites the paths in your project files, replaces the hooks and the CLAUDE.md block, and moves `~/.hive/<slug>` to `~/.infinite-source/<slug>`. Then start the lead with `INFINITE_SOURCE_ROLE=lead claude` instead of `HIVE_ROLE=lead claude`, and uninstall the old plugin with `/plugin uninstall hive@john-claude-skills`.
+## History
+Infinite Source began as the hive plugin in [john-claude-skills](https://github.com/jbdamask/john-claude-skills) and moved to this repo at 0.4.1, with its git history.
+
+The plugin was called hive until 0.4.0. Run `/infinite-source:setup` in a repo that has a `hive/` folder and the setup moves it over: it renames the folder to `infinite-source/` with `git mv`, rewrites the paths in your project files, replaces the hooks and the CLAUDE.md block, and moves `~/.hive/<slug>` to `~/.infinite-source/<slug>`. Then start the lead with `INFINITE_SOURCE_ROLE=lead claude` instead of `HIVE_ROLE=lead claude`, and uninstall the old plugin with `/plugin uninstall hive@john-claude-skills`. If you installed `infinite-source@john-claude-skills`, switch to this repo's marketplace with the install lines below.
 
 ## Install
 ```
-/plugin marketplace add jbdamask/john-claude-skills
-/plugin install infinite-source@john-claude-skills
+/plugin marketplace add jbdamask/infinite-source
+/plugin install infinite-source@infinite-source
 ```
 
 ## Use
@@ -57,8 +59,10 @@ Then start the lead with `INFINITE_SOURCE_ROLE=lead claude` and open a GitHub is
 
 ## Structure
 ```
-infinite-source/
-├── .claude-plugin/plugin.json
+.
+├── .claude-plugin/
+│   ├── plugin.json
+│   └── marketplace.json        # this repo is its own marketplace
 └── skills/setup/
     ├── SKILL.md
     ├── scripts/setup.py
