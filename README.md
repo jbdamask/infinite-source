@@ -74,7 +74,7 @@ Then start the lead with `INFINITE_SOURCE_ROLE=lead claude` and open a GitHub is
 ## Rating ideas
 Every idea the team weighs is kept as a closed bead labelled `idea`. Rate them, and each week's idea round learns from it:
 - On a `proposal` issue, comment `Rating: 4/5 accept: love it, but keep it to one screen`. Stars are 1 to 5, accept or reject is optional, and the reason is what the scouts learn from.
-- For an idea in the strategist's weekly report that never became an issue, reply with its id, for example `rate t-u74 1/5 reject: gimmicky; nothing like this again`. The lead records ratings once a week, just before the next idea round, or you run `python3 infinite-source/tools/ideas.py rate t-u74 1 reject "gimmicky; nothing like this again"`.
+- For an idea in the strategist's weekly report that never became an issue, reply with its id, for example `rate t-u74 1/5 reject: gimmicky; nothing like this again`. The lead records it at its next hourly check-in (ratings left as comments on proposal issues are picked up once a week, just before the next idea round), or you run `python3 infinite-source/tools/ideas.py rate t-u74 1 reject "gimmicky; nothing like this again"`.
 
 Before each round the scouts and the strategist read `python3 infinite-source/tools/ideas.py taste`: what you loved and what you disliked, in your words, and how each scout's ideas rate on average. They lean toward the first and bring nothing in the direction of a one- or two-star idea. No model is retrained; the team gets better because your words go into every round.
 
