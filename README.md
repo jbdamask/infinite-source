@@ -39,6 +39,22 @@ It also needs:
 - **Mechanisms, not rules**: agents land work only through `infinite-source/tools/land.py` (lock, merge main, fast tests, push only if they pass; a hook refuses a direct push to main); a spawn gate that refuses a bead that is not ready or a role spawned as the wrong agent type; guards on shell writes in worktrees, code edits in the shared checkout, closing past a blocker and email addresses in commands; a protected-folders guard (`protected_folders` in infinite-source/project.json, empty by default) that lets only the agent of a bead carrying the folder's label read or list a folder of items that must stay unseen; a check that every generated file matches a fresh build; and `infinite-source/tools/scratch.py`, which lists closed beads' scratch folders for a person to delete.
 - **A small rule budget**: the team's rule files carry at most 150 rule lines, and a test holds it there.
 
+## Agent roles
+You never call these agents yourself. The lead decides which role each task needs, from the step the work has reached, and spawns that agent; a hook refuses a spawn whose role doesn't match its task. Every agent except the lead does one task and exits.
+
+| Role | What it does | When the lead calls it |
+|---|---|---|
+| lead | Hands out work, makes the decisions that are its to make, and talks to you. The only long-lived agent. | You start it (see "Start the lead"). |
+| worker | A plain one-shot agent: builds or fixes one task, lands it through the tests, and exits. | For every task that needs no special role. |
+| spec-writer | Turns your one-sentence request into a spec with yes-or-no acceptance checks and a 200-word brief for you. | When you open a new request on GitHub. |
+| experience-designer | Works out the fewest steps the user needs, on screen and through an AI assistant, and writes them into the spec. | On every spec that changes what a user does. |
+| red-team | Tries to show that a spec, a feature's evidence or a proposed idea is wrong. It did none of the work. | Before you see a spec, before you see a finished feature, and on the week's ideas. |
+| blind-checker | Compares old and new output without knowing which is which. | On every bug fix, and on feature parts that make a judgment. |
+| product-reviewer | Uses the product as its user would, on a case it wasn't built on, and files what is wrong. | After a feature reaches the running product, and weekly while features are being built. |
+| fresh-eyes-reader | Reads anything about to go to you or the public, knowing only the product's vision. | Before anything is published. |
+| strategist | Says whether the work in flight is worth it, ranks the week's feature ideas against your ratings, and keeps the idea ledger. | Weekly, after the four scouts (`outward`, `user`, `evidence`, `way-out-there`), which are plain one-shot agents. |
+| gardener | Reports what the team's rules cost and whether agents use them, and proposes cuts. | Weekly. |
+
 ## Two layers
 The **general layer** is the same in every repo, and each run of the setup brings it up to date (`infinite-source/VERSION` says which version). The **project layer** is yours: your vision, product test, the checks every feature passes, your never-do list, the product reviewer's checklist and your glossary. The setup writes it once from eight questions, marks what you did not say as DRAFT, and never overwrites it.
 
@@ -76,6 +92,15 @@ INFINITE_SOURCE_ROLE=lead claude --dangerously-skip-permissions
 The team's guard hooks still run in that mode. Use it only in a repo and on a machine where you accept agents running commands without asking.
 
 Then open a GitHub issue with one sentence on what you want to see.
+
+## Communicating With Your Lead
+You talk only to the lead, in its Claude Code session. The agents it spawns report back to the lead, never to you, and the lead passes on what matters. Requests and bugs go in as GitHub issues; the lead picks them up on its own.
+
+The lead doesn't have to wait for you to look at its terminal. During setup you can choose:
+- **Slack:** the lead sends its brief technical updates to you in a Slack DM: what landed, what broke.
+- **A Human Task Board:** a board in Notion, Linear, Jira or any tracker the lead's session has a connector for. The lead puts there the tasks it can't do itself, such as decisions only you can make, re-authenticating to a third-party service, or reviewing a PR, each with its recommendation.
+
+Without them, updates and questions stay in the lead's terminal. You can add them later in the "Reports" section of `infinite-source/PROJECT.md`.
 
 ## Rating ideas
 Every idea the team weighs is kept as a closed bead labelled `idea`. Rate them, and each week's idea round learns from it:
