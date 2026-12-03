@@ -42,11 +42,6 @@ It also needs:
 ## Two layers
 The **general layer** is the same in every repo, and each run of the setup brings it up to date (`infinite-source/VERSION` says which version). The **project layer** is yours: your vision, product test, the checks every feature passes, your never-do list, the product reviewer's checklist and your glossary. The setup writes it once from eight questions, marks what you did not say as DRAFT, and never overwrites it.
 
-## History
-Infinite Source began as the hive plugin in [john-claude-skills](https://github.com/jbdamask/john-claude-skills) and moved to this repo at 0.4.1, with its git history.
-
-The plugin was called hive until 0.4.0. Run `/infinite-source:setup` in a repo that has a `hive/` folder and the setup moves it over: it renames the folder to `infinite-source/` with `git mv`, rewrites the paths in your project files, replaces the hooks and the CLAUDE.md block, and moves `~/.hive/<slug>` to `~/.infinite-source/<slug>`. Then start the lead with `INFINITE_SOURCE_ROLE=lead claude` instead of `HIVE_ROLE=lead claude`, and uninstall the old plugin with `/plugin uninstall hive@john-claude-skills`. If you installed `infinite-source@john-claude-skills`, switch to this repo's marketplace with the install lines below.
-
 ## Install
 ```
 /plugin marketplace add jbdamask/infinite-source
@@ -69,7 +64,18 @@ The skill asks eight questions in one message (name, who the product is for, the
 
 We recommend a Slack DM for the lead's brief technical updates and a human task board for the questions and tasks only you can do, so neither waits on you checking the lead's terminal. The board can live in any tool the lead's session has a connector for, such as Notion, Linear or Jira; the setup asks for its link. The lead's session also needs the Slack connector.
 
-Then start the lead with `INFINITE_SOURCE_ROLE=lead claude` and open a GitHub issue with one sentence on what you want to see.
+## Start the lead
+**Start the lead from the repo root with this command.** A plain `claude` session never gets the lead's runbook, so nothing runs.
+```
+INFINITE_SOURCE_ROLE=lead claude
+```
+Optionally, add `--dangerously-skip-permissions` so the lead and its agents work without stopping for permission prompts:
+```
+INFINITE_SOURCE_ROLE=lead claude --dangerously-skip-permissions
+```
+The team's guard hooks still run in that mode. Use it only in a repo and on a machine where you accept agents running commands without asking.
+
+Then open a GitHub issue with one sentence on what you want to see.
 
 ## Rating ideas
 Every idea the team weighs is kept as a closed bead labelled `idea`. Rate them, and each week's idea round learns from it:
