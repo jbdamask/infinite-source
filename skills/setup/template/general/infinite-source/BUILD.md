@@ -19,6 +19,8 @@ One test says whether the product is worth using: infinite-source/strategy/PRODU
 ## New ideas
 The weekly idea round (infinite-source/STRATEGIST.md) files at most two issues labelled `proposal`. {{owner}} says yes by removing the label, which makes it a request like any other. Nothing is built from a proposal.
 
+Every idea the team weighs is kept as a closed bead labelled `idea`, and {{owner}}'s ratings teach the next round what {{owner}} likes. To rate one, comment on its proposal issue `Rating: 4/5 accept: <why>` (1 to 5 stars; accept or reject is optional; the why is what the scouts learn from), or answer the weekly report with the idea's id, stars and why, which the lead records at its next check-in. Ratings left as issue comments are picked up once a week, just before the next idea round. A one- or two-star idea means: nothing in that direction again. `python3 infinite-source/tools/ideas.py taste` shows what the team has learned.
+
 ## Changing the rules
 - A rule file changes when {{owner}} says so, or to record a fact about a tool. A new rule line replaces an old one; the total in `python3 infinite-source/tools/team_use.py rules` does not rise.
 - A mistake made twice gets a mechanism (a hook that refuses, a test, a setting, removing the option), never one more sentence. If none is possible, the lead tells {{owner}}.

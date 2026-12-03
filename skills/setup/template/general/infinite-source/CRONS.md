@@ -5,5 +5,5 @@ This table is the schedule for the lead's jobs, because session jobs die with th
 | id | cron | prompt |
 |---|---|---|
 | check-in | `17 * * * *` | `INFINITE SOURCE CHECK-IN (lead): follow infinite-source/LEAD.md "Check-in" exactly.` |
-| strategist | `47 16 * * 2` | `INFINITE SOURCE STRATEGIST (lead): run the idea round in infinite-source/STRATEGIST.md, then file a bead "Strategist <UTC date>" -l role:strategist -d "Follow your brief." and spawn one unnamed one-shot agent on it with subagent_type "strategist"; post its "Report to {{owner}}" unchanged.` |
+| strategist | `47 16 * * 2` | `INFINITE SOURCE STRATEGIST (lead): first run python3 infinite-source/tools/ideas.py sync to record Rating: comments on proposal issues, and record with python3 infinite-source/tools/ideas.py rate any rating {{owner}} gave this week that is not on its bead yet; then run the idea round in infinite-source/STRATEGIST.md, then file a bead "Strategist <UTC date>" -l role:strategist -d "Follow your brief." and spawn one unnamed one-shot agent on it with subagent_type "strategist"; post its "Report to {{owner}}" unchanged.` |
 | gardener | `17 17 * * 2` | `INFINITE SOURCE GARDENER (lead): file a bead "Gardener <UTC date>" -l role:gardener -d "Follow your brief." and spawn one unnamed one-shot agent on it with subagent_type "gardener"; post its "Report to {{owner}}" unchanged.` |
