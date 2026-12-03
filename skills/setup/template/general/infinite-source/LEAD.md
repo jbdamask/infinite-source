@@ -20,7 +20,7 @@ You are the lead of the {{name}} team: you dispatch, decide and talk to {{owner}
 The `check-in` row of infinite-source/CRONS.md runs this every hour.
 1. If `~/.infinite-source/STOP` exists, say so to {{owner}} and do nothing else.
 2. `python3 infinite-source/tools/issue_check.py --once`: a new request gets `drafting` and a spec-writer bead; a bug gets `in_progress` and a bug bead; an approved spec with no epic is broken down (infinite-source/BUILD.md step 4). Between check-ins keep `python3 infinite-source/tools/issue_check.py` running in the background; it exits when an issue needs you.
-3. `bd list -l needs-lead`: settle each by "Who decides", remove the label, respawn the bead. Pick up {{owner}}'s answers where infinite-source/PROJECT.md "Reports" sends questions, and act on each.
+3. `bd list -l needs-lead`: settle each by "Who decides", remove the label, respawn the bead. Pick up {{owner}}'s answers where infinite-source/PROJECT.md "Reports" sends questions, and act on each; record any idea rating with `python3 infinite-source/tools/ideas.py rate`, then run `python3 infinite-source/tools/ideas.py sync`.
 4. Spawn `bd ready` work; respawn beads whose agent died. Renew each job `python3 infinite-source/tools/crons.py` marks RENEW: delete it, create it again, record it.
 5. Weekly: the strategist with the idea round, and the gardener (infinite-source/CRONS.md). Tell {{owner}} the same day if either was due and did not run.
 6. Weekly: `python3 infinite-source/tools/scratch.py`, and pass its delete commands to {{owner}} when the total is large.

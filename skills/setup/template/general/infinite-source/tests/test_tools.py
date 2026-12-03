@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infinite-source" / "tools"))
 import crons  # noqa: E402
+import ideas  # noqa: E402
 import issue_check  # noqa: E402
 import scratch  # noqa: E402
 import spec_brief  # noqa: E402
@@ -153,6 +154,42 @@ class Crons(unittest.TestCase):
         text = (ROOT / "infinite-source" / "CRONS.md").read_text(encoding="utf-8")
         self.assertNotIn("in its row", text)
         self.assertNotIn("expire after 7 days", text)
+
+
+class Ideas(unittest.TestCase):
+    BEADS = [
+        {"id": "ab-1", "title": "Weather reminders", "labels": ["idea", "scout:way-out-there"], "updated_at": "2026-01-02",
+         "notes": "red team: holds\nOWNER RATING: 5/5 accept: exactly the kind of surprise I want"},
+        {"id": "ab-2", "title": "Talking mascot", "labels": ["idea", "scout:way-out-there"], "updated_at": "2026-01-03",
+         "notes": "OWNER RATING: 3/5 : maybe\nOWNER RATING: 1/5 reject: gimmicky; nothing like this again"},
+        {"id": "ab-3", "title": "CSV export", "labels": ["idea", "scout:user"], "notes": ""},
+    ]
+
+    def test_taste_groups_by_the_latest_rating_in_the_owners_words(self):
+        text = ideas.taste(self.BEADS, "Jo")
+        self.assertIn("2 of 3 ideas rated", text)
+        loved, disliked = text.split("## Disliked")
+        self.assertIn("exactly the kind of surprise I want", loved)
+        self.assertIn("gimmicky; nothing like this again", disliked)
+        self.assertNotIn("maybe", text)
+        self.assertIn("way-out-there: 3.0 stars on average, 2 rated", text)
+
+    def test_no_ratings_yet(self):
+        self.assertIn("No ratings yet", ideas.taste([self.BEADS[2]]))
+
+    def test_rating_comments_on_proposals_are_recorded_once(self):
+        issues = [{"number": 7, "body": "A feature.\n\nIdea: ab-3", "comments": [
+            {"body": "Rating: 4/5 accept: useful every Monday", "url": "u1"},
+            {"body": "looks good", "url": "u2"},
+            {"body": "rating: 2 reject - too much work", "url": "u3"}]},
+            {"number": 8, "body": "No idea line", "comments": [{"body": "Rating: 5/5: yes", "url": "u4"}]}]
+        beads = {b["id"]: b for b in self.BEADS}
+        todo = ideas.from_comments(issues, beads)
+        self.assertEqual([b for b, _ in todo], ["ab-3", "ab-3"])
+        self.assertEqual(todo[0][1], "OWNER RATING: 4/5 accept: useful every Monday [u1]")
+        beads["ab-3"] = {**beads["ab-3"], "notes": "\n".join(n for _, n in todo)}
+        self.assertEqual(ideas.from_comments(issues, beads), [])
+        self.assertEqual([r["stars"] for r in ideas.ratings(beads["ab-3"])], [4, 2])
 
 
 if __name__ == "__main__":

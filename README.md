@@ -29,7 +29,7 @@ It also needs:
 - **One lead** (`INFINITE_SOURCE_ROLE=lead claude`) that hands out work, decides, and talks to you. **One-shot agents** that each do one bead and exit.
 - **Eight roles**, each answering one question, built into `.claude/agents/`: strategist, gardener, spec writer, experience designer, red team, blind checker, product reviewer, fresh-eyes reader.
 - **The build flow**: you open a GitHub issue with a sentence; a spec writer drafts a spec and a 200-word brief; the experience designer and red team go over it; you approve with the label `approved_spec`; the lead breaks it into beads; agents build; the red team attacks the evidence; you get a done comment of at most 150 words. Labels: `drafting`, `pending_approval`, `approved_spec`, `proposal`, `in_progress`, `bug`.
-- **A weekly idea round** (four scouts, including `way-out-there`, which imagines features its user would never have thought of; the strategist; the red team; at most two proposals), with an idea ledger in Beads so no idea comes back week after week, and **a weekly gardener report** on what the rules cost.
+- **A weekly idea round** (four scouts, including `way-out-there`, which imagines features its user would never have thought of; the strategist; the red team; at most two proposals), with an idea ledger in Beads so no idea comes back week after week, and your 1-to-5-star ratings of ideas, with your reasons, so each round learns what you like and what you never want to see again, and **a weekly gardener report** on what the rules cost.
 - **Mechanisms, not rules**: agents land work only through `infinite-source/tools/land.py` (lock, merge main, fast tests, push only if they pass; a hook refuses a direct push to main); a spawn gate that refuses a bead that is not ready or a role spawned as the wrong agent type; guards on shell writes in worktrees, code edits in the shared checkout, closing past a blocker and email addresses in commands; a protected-folders guard (`protected_folders` in infinite-source/project.json, empty by default) that lets only the agent of a bead carrying the folder's label read or list a folder of items that must stay unseen; a check that every generated file matches a fresh build; and `infinite-source/tools/scratch.py`, which lists closed beads' scratch folders for a person to delete.
 - **A small rule budget**: the team's rule files carry at most 150 rule lines, and a test holds it there.
 
@@ -64,6 +64,13 @@ The skill asks eight questions in one message (name, who the product is for, the
 We recommend a Slack DM for the lead's brief technical updates and a human task board for the questions and tasks only you can do, so neither waits on you checking the lead's terminal. The board can live in any tool the lead's session has a connector for, such as Notion, Linear or Jira; the setup asks for its link. The lead's session also needs the Slack connector.
 
 Then start the lead with `INFINITE_SOURCE_ROLE=lead claude` and open a GitHub issue with one sentence on what you want to see.
+
+## Rating ideas
+Every idea the team weighs is kept as a closed bead labelled `idea`. Rate them, and each week's idea round learns from it:
+- On a `proposal` issue, comment `Rating: 4/5 accept: love it, but keep it to one screen`. Stars are 1 to 5, accept or reject is optional, and the reason is what the scouts learn from.
+- For an idea in the strategist's weekly report that never became an issue, reply with its id, for example `rate t-u74 1/5 reject: gimmicky; nothing like this again`. The lead records it at the next check-in, or you run `python3 infinite-source/tools/ideas.py rate t-u74 1 reject "gimmicky; nothing like this again"`.
+
+Before each round the scouts and the strategist read `python3 infinite-source/tools/ideas.py taste`: what you loved and what you disliked, in your words, and how each scout's ideas rate on average. They lean toward the first and bring nothing in the direction of a one- or two-star idea. No model is retrained; the team gets better because your words go into every round.
 
 ## Structure
 ```
