@@ -61,6 +61,20 @@ class SpecBrief(unittest.TestCase):
             self.assertTrue(spec_brief.problems(four, root))
 
 
+    def test_a_spec_waits_for_an_answer_to_every_red_team_finding(self):
+        rt = spec_brief.red_team_problems
+        verdict = {"body": "DOES NOT HOLD\n1. Acceptance line 2: no way to check it.\n2. Cost: missing a paid API."}
+        self.assertIn("no red-team verdict", rt([{"body": "looks good"}])[0])
+        self.assertEqual(rt([{"body": "HOLDS\n1. minor"}]), [])
+        self.assertIn("no later comment answers it", rt([verdict])[0])
+        half = {"body": "ANSWER TO RED TEAM\n1. fixed: Acceptance line 2 now names the command."}
+        self.assertIn("finding 2 unanswered", rt([verdict, half])[0])
+        full = {"body": half["body"] + "\n2. not fixed: the API is free under 1,000 calls; noted under Cost."}
+        self.assertEqual(rt([verdict, full]), [])
+        self.assertIn("no later comment", rt([full, verdict])[0])
+        self.assertEqual(rt([verdict, full, {"body": "**HOLDS**"}]), [])
+
+
 class IssueCheck(unittest.TestCase):
     def states(self, issues, epics=()):
         return {r["number"]: r["state"] for r in issue_check.needs_action(issues, list(epics), "2026-01-01")}
