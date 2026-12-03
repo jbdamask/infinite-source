@@ -1,31 +1,60 @@
 ---
 name: setup
-description: Sets up an agent team in the current git repository (requires Beads, the bd task tracker, plus the gh command). Installs one long-lived lead and one-shot agents that each do one bead, eight role agents (strategist, gardener, spec writer, experience designer, red team, blind checker, product reviewer, fresh-eyes reader), the build flow from a GitHub issue to a finished feature, the guard hooks, the landing tool and their tests, all under infinite-source/. Use when the user says "/infinite-source:setup", "set up Infinite Source", "install the agent team", "set up the team in this repo", or wants to update a repo's Infinite Source to the latest version, or to move a repo from hive (this plugin's old name) to Infinite Source.
+description: Sets up an agent team in the current git repository (requires Beads, the bd task tracker, plus the gh command). Installs one long-lived lead and one-shot agents that each do one bead, eight role agents (strategist, gardener, spec writer, experience designer, red team, blind checker, product reviewer, fresh-eyes reader), the build flow from a GitHub issue to a finished feature, the guard hooks, the landing tool and their tests, all under infinite-source/, and writes the project's vision, principles and product test from its spec or a short interview. Use when the user says "/infinite-source:setup", "set up Infinite Source", "install the agent team", "set up the team in this repo", or wants to update a repo's Infinite Source to the latest version, or to move a repo from hive (this plugin's old name) to Infinite Source.
 ---
 
 # Set up Infinite Source
 
-**This team requires Beads, the `bd` task tracker** (https://github.com/steveyegge/beads): every task is a bead, and the agents, the spawn gate and the planner all read it. It also needs the `gh` command. Tell the user this first, before anything else. If `bd` is not installed, the script stops, says why and how to install it, and changes nothing.
+**The team requires Beads, the `bd` task tracker** (https://github.com/steveyegge/beads), and the `gh` command. Say so in one line first. If `bd` is missing, the script stops, says how to install it, and changes nothing.
 
-The script does all the copying; you only ask the questions and run it.
+The user should finish setup having answered a few decisions and nothing else. Finding facts is your job: anything you can look up (the repo, its issues, its docs, which connectors this session has, whether a Slack channel exists), look up instead of asking. The script does the copying; you ask, write the project's documents, and run it.
 
-## What it installs
-- The general layer, the same in every repo and updated by each run: rule files and role briefs in infinite-source/, tools in infinite-source/tools/ (roles, brief, generated, land, scratch, spec_brief, issue_check, team_use, term, crons, ideas), guard hooks in infinite-source/hooks/, their tests in infinite-source/tests/, .beads/PRIME.md, the hooks in .claude/settings.json, the role agents in .claude/agents/, a short block in CLAUDE.md. infinite-source/VERSION says which version.
-- The project layer, written once from the answers and never overwritten: infinite-source/project.json, VISION.md, PROJECT.md, PRINCIPLES.md, strategy/PRODUCT-TEST.md, REVIEW-CHECKLIST.md, DEFINITIONS.jsonl, GENERATED.json. Parts the user did not say are marked DRAFT.
+## An update
+If `infinite-source/project.json` or `hive/project.json` exists, ask nothing: run `python3 <this skill's directory>/scripts/setup.py --push` from the repo root and show what it printed. A `hive/` repo is moved over to Infinite Source by the script. If the "Reports" section of infinite-source/PROJECT.md still sends everything to the terminal, add one line recommending a Slack DM for updates and a task board for the user's questions.
 
-## Steps
-1. If `infinite-source/project.json` or `hive/project.json` already exists, this is an update: ask nothing and go to step 3. A repo with `hive/` was installed under this plugin's old name, and the script moves it over (step 4 shows what it moved). If its infinite-source/PROJECT.md "Reports" section still sends everything to the terminal, tell the user once, after step 4, that you recommend a Slack DM for updates and a human task board (Notion, Linear, Jira or any board the lead has a connector for) for their questions and tasks, set in that section.
-2. Ask the user these in ONE message, numbered, and wait for the answers:
-   1. The project's name.
-   2. Who the product's user is and what it is for, in a sentence or two.
-   3. The fast test command (the one that must pass before any push, e.g. `pytest -q -m "not slow"`).
-   4. Money caps (e.g. "no pay-per-use API spend; $10 a day on X"). Default: no pay-per-use spend without their yes.
-   5. The lead's name, used as its bd actor. Default: `lead`.
-   6. Create the GitHub labels now? Default: yes.
-   7. Where should the lead post brief technical updates? Recommended: a Slack DM to the user, so updates reach them away from the terminal (the lead's session needs the Slack connector). Default: the lead's terminal.
-   8. Where should the lead put questions and tasks only the user can do? Recommended: a human task board in any tool the lead's session has a connector for, such as Notion, Linear or Jira; ask which tool and for the board's link. The tool doesn't matter to the lead, as long as the connector is set up. Default: the lead's terminal.
-   Say before the list that you recommend setting up both 7 and 8. Write the answers to a JSON file in your scratch folder with keys `name`, `user`, `fast_tests`, `spend`, `lead`, `labels` (true or false), `updates` (e.g. "a Slack DM to @jane"), `human_tasks` (e.g. "the Linear board at <link>"; name the tool and the link); leave `updates` or `human_tasks` out to keep the default.
-3. Run, from the repo root: `python3 <this skill's directory>/scripts/setup.py --answers <that file>` (on an update, no `--answers`). Add `--no-github` if the user said no to labels or has no GitHub remote yet.
-4. Show the user what the script printed: what it added, updated or kept, the test result, the commit, and the two next steps it ends with (start the lead with `INFINITE_SOURCE_ROLE=lead claude`; open a GitHub issue with one sentence). If it stopped, show its message as is.
+## A first install
+### 1. Look before asking
+Gather, without asking the user: the repo's name and GitHub remote, and whether `gh auth status` passes; the open issues and their titles, and whether one holds a spec or PRD; files that read like a spec, PRD or product description (README, docs/, anything named spec, prd or brief); the user's name from `git config user.name`; and which connectors this session has (Slack, Notion, Linear, Jira tools). With a Slack connector, find the user's own handle.
 
-The script commits only its own paths, with a plain message and no attribution lines. It never pushes.
+### 2. One round of decisions
+Ask in ONE message, numbered, each with your recommendation, worded so that "yes" accepts it, in this format:
+
+```
+**Q1 - <title>**: <question, with the choices>
+➡️ <your recommendation>
+```
+
+Ask only these, and skip any the facts already settle:
+1. **How to learn the product.** If you found a spec: "Shall I learn the product from <issue #1 / the file>?" Otherwise recommend an interview: rounds of questions, each with your recommended answer. A paragraph from the user now is the third choice.
+2. **Money.** "No pay-per-use spend (paid APIs, cloud bills) without your yes?"
+3. **Updates.** With a Slack connector: "Shall the lead DM you (<handle>) its short technical updates?" Without one: recommend adding the Slack connector later, and the lead's terminal until then.
+4. **Questions and tasks only the user can do** (decisions that are theirs, re-authenticating a service, a key to add). With a Notion, Linear or Jira connector: "Shall I create a Human Task Board in <tool> for these?" Otherwise the lead's terminal.
+
+End the message with what you'll do without asking: name the project <name> (from the repo or the spec), create the GitHub labels (when `gh` is signed in and there's a remote), and commit and push the setup to <branch>.
+
+Check what the user names before using it: a Slack channel or handle with the Slack search tools, a board link by fetching it with its connector. A near miss (`#ultamegaboard` when `#ultramegaboard` exists) becomes one yes question; never leave a warning for later. When the user says yes to a board, create it, with a title, status (to do, done) and a link back to the bead or issue.
+
+### 3. Learn the product
+From the spec: read it whole. From an interview: ask in rounds in the same format. A round holds every question whose answer doesn't depend on another open question; the next round follows from the answers. Cover who the user is and the moment they reach for the product, the problem and what they do today instead, the main jobs, what "working" would look like after a week of use (this becomes the product test), what matters most when two goods conflict, and what agents must never do. Look facts up yourself, with a subagent if it takes reading; ask only for decisions. Stop when nothing is left that you would otherwise guess.
+
+### 4. Install, write the project, confirm
+1. Write the answers to a JSON file in your scratch folder: `name`, `user` (who the product is for and what it is for, two sentences), `spend`, `updates` (e.g. "a Slack DM to @jane"), `human_tasks` (e.g. "the Notion board at <link>"), `labels` (true or false). Leave a key out to keep its default.
+2. Run `python3 <this skill's directory>/scripts/setup.py --answers <file> --no-commit` from the repo root (add `--no-github` with no remote or no `gh` sign-in). If it stops, show its message as is and stop.
+3. Rewrite the project files the script created, from the spec or the interview: infinite-source/VISION.md (half a page: who, the moment, the problem, what they get), PRINCIPLES.md (five or six, in priority order), strategy/PRODUCT-TEST.md (the test a real user takes after a week, and the result that changes the plan), PROJECT.md "Checks every feature passes" and "Never", REVIEW-CHECKLIST.md (what the product reviewer checks on every case), and DEFINITIONS.jsonl (the product's own terms, one JSON line each, as the file's lines show). Delete each DRAFT line you replace; keep one only where neither the spec nor the user said enough, and say what's missing on it.
+4. Show the user a summary of at most 12 lines: who it's for, the product test, the top three principles, the never list. "Yes" keeps it; apply any correction.
+5. Run `python3 <this skill's directory>/scripts/setup.py --push`. It runs the team's tests, commits and pushes. If the tests fail, show the output and stop.
+
+### 5. The ending
+Your final message is this, filled in, and nothing more:
+
+> Infinite Source is set up for <name> and pushed to <remote>/<branch> (<short sha>).
+>
+> **Start the team in a new Claude session**: quit this one and run `INFINITE_SOURCE_ROLE=lead claude` in this folder. A new session is needed because the lead's instructions and the team's hooks load only when a session starts. Use the same command whenever you come back to this project.
+>
+> <With open issues: "The lead starts on issue #<n>, <title>, as soon as it boots." Without: "Then open a GitHub issue with one sentence on what you want to see; the lead picks it up within the hour.">
+>
+> Updates: <where>. Questions and tasks for you: <where>.
+
+Add one line only when something chosen isn't working yet, with the exact step to fix it (for example, the Slack connector to add in the lead's session).
+
+The script commits only its own paths, with a plain message and no attribution lines.

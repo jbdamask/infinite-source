@@ -75,9 +75,15 @@ After updating the plugin, run `/infinite-source:setup` in each repo that uses i
 ```
 /infinite-source:setup
 ```
-The skill asks eight questions in one message (name, who the product is for, the fast test command, money caps, the lead's name, whether to create the GitHub labels, where the lead posts updates, and where it puts questions and tasks only you can do), then runs `skills/setup/scripts/setup.py`. That script checks the prerequisites, writes both layers, runs `bd init` if needed, builds the agent definitions and the agent brief, runs `infinite-source/tests`, creates the labels and commits. Run it again at any time to update: it asks nothing, keeps your files and says what changed.
+The setup looks before it asks. It reads the repo, its open issues and any spec or PRD it finds, and checks which connectors your session has. Then it asks at most four questions in one message, each with its recommendation, so "yes" accepts all of them:
+1. Learn the product from the spec it found, or interview you?
+2. No pay-per-use spend without your yes?
+3. Send the lead's technical updates to you in a Slack DM?
+4. Put the questions and tasks only you can do on a Human Task Board in Notion, Linear or Jira? It creates the board.
 
-We recommend a Slack DM for the lead's brief technical updates and a human task board for the questions and tasks only you can do, so neither waits on you checking the lead's terminal. The board can live in any tool the lead's session has a connector for, such as Notion, Linear or Jira; the setup asks for its link. The lead's session also needs the Slack connector.
+If you choose the interview, it asks in short rounds, each question with a recommended answer, until nothing is left to guess. This is adapted from Matt Pocock's "grill me" skill. From the spec or your answers, it writes the project's vision, principles, product test and checklists itself, shows you a 12-line summary to confirm, then commits and pushes. It never asks for a test command: `land.py` finds the project's tests from its files, and the first planned bead sets up a test runner if there isn't one.
+
+Run the setup again at any time to update. It asks nothing, keeps your files and says what changed.
 
 ## Start the lead
 **Start the lead from the repo root with this command.** A plain `claude` session never gets the lead's runbook, so nothing runs.
@@ -90,7 +96,7 @@ INFINITE_SOURCE_ROLE=lead claude --dangerously-skip-permissions
 ```
 The team's guard hooks still run in that mode. Use it only in a repo and on a machine where you accept agents running commands without asking.
 
-Then open a GitHub issue with one sentence on what you want to see.
+The lead runs a check-in as soon as it starts, so an issue that's already open gets picked up straight away. With no issues open, open one with a sentence on what you want to see. Start the lead with the same command whenever you come back to the project; a new session is needed, because the lead's instructions and the team's hooks load only when a session starts.
 
 ## Communicating With Your Lead
 You talk only to the lead, in its Claude Code session. The agents it spawns report back to the lead, never to you, and the lead passes on what matters. Requests and bugs go in as GitHub issues; the lead picks them up on its own.

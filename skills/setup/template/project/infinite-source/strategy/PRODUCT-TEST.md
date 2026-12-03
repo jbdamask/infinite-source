@@ -1,6 +1,8 @@
 # Product test
 
-DRAFT by the setup, from what {{owner}} said the product is for. The strategist owns this file and keeps it current.
+The strategist owns this file and keeps it current.
+
+DRAFT: general defaults. The setup rewrites this for the product from its spec or an interview, then deletes this line.
 
 **The product:** {{user}}
 

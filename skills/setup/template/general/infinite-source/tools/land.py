@@ -10,15 +10,21 @@ landings go one at a time, and every push is of a merge that passed the fast tes
 
 Steps: refuse if tracked files have uncommitted changes; refuse if a commit to land carries Claude or Anthropic
 attribution lines; take the lock (waits up to --wait seconds); fetch and merge <remote>/<main> (a conflict is
-aborted and left to you); run the team's tests (infinite-source/tests, when present) and `fast_tests` from infinite-source/project.json
+aborted and left to you); run the team's tests (infinite-source/tests, when present) and the project's fast tests
 on the merged tree; push HEAD to <remote>/<main>;
 release the lock. A push rejected because main moved is retried from the merge, up to three times.
 Exit codes: 0 landed, 1 tests failed, 2 refused (dirty tree, attribution, merge conflict, lock timeout, push failed).
+
+The fast tests are `fast_tests` in infinite-source/project.json. When it is "auto" or empty, the command is found
+on the merged tree: package.json's test script, pytest or unittest for Python, cargo, go, or a Makefile `test`
+target, in that order. A repo with no tests of its own yet lands on the team's tests alone, and says so.
 """
 from __future__ import annotations
 
 import argparse
 import fcntl
+import importlib.util
+import json
 import re
 import subprocess
 import sys
@@ -36,6 +42,31 @@ def git(*args: str, cwd: Path, check: bool = False) -> subprocess.CompletedProce
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
     return r
+
+
+def detect_tests(top: Path) -> str | None:
+    """The project's test command, found from its files, or None when it has no tests yet."""
+    pkg = top / "package.json"
+    if pkg.is_file():
+        try:
+            script = (json.loads(pkg.read_text(encoding="utf-8")).get("scripts") or {}).get("test", "")
+        except (ValueError, AttributeError):
+            script = ""
+        if script and "no test specified" not in script:
+            return "npm test --silent"
+    if (top / "tests").is_dir() or any((top / f).is_file() for f in ("pytest.ini", "conftest.py")):
+        if importlib.util.find_spec("pytest"):
+            return f"{sys.executable} -m pytest -q"
+        if (top / "tests").is_dir():
+            return f"{sys.executable} -m unittest discover -q -s tests"
+    if (top / "Cargo.toml").is_file():
+        return "cargo test -q"
+    if (top / "go.mod").is_file():
+        return "go test ./..."
+    make = top / "Makefile"
+    if make.is_file() and re.search(r"^test\s*:", make.read_text(encoding="utf-8", errors="replace"), re.M):
+        return "make test"
+    return None
 
 
 def say(msg: str) -> None:
@@ -71,10 +102,8 @@ def main(argv: list[str]) -> int:
     top = Path(git("rev-parse", "--show-toplevel", cwd=Path.cwd(), check=True).stdout.strip())
     cfg = project.config(top) or project.config()
     remote, main_branch = cfg.get("remote", "origin"), cfg.get("main_branch", "main")
-    tests = cfg.get("fast_tests")
-    if not tests:
-        say("no fast_tests command in infinite-source/project.json; refusing to land untested work")
-        return 2
+    fixed = str(cfg.get("fast_tests") or "").strip()
+    fixed = "" if fixed.lower() == "auto" else fixed
     if git("status", "--porcelain", "--untracked-files=no", cwd=top).stdout.strip():
         say("tracked files have uncommitted changes: commit your own files first (git add <paths>; git commit)")
         return 2
@@ -110,11 +139,18 @@ def main(argv: list[str]) -> int:
                 if h.returncode != 0:
                     say("the team's tests failed; nothing was pushed")
                     return 1
-            say(f"running the fast tests on the merge: {tests}")
-            t = subprocess.run(tests, shell=True, cwd=top)
-            if t.returncode != 0:
-                say(f"the fast tests failed (exit {t.returncode}); nothing was pushed")
-                return 1
+            tests = fixed or detect_tests(top)
+            if tests:
+                say(f"running the fast tests on the merge: {tests}")
+                t = subprocess.run(tests, shell=True, cwd=top)
+                if t.returncode == 5 and "pytest" in tests and not fixed:
+                    say("pytest found no tests yet; landing on the team's tests")
+                elif t.returncode != 0:
+                    say(f"the fast tests failed (exit {t.returncode}); nothing was pushed")
+                    return 1
+            else:
+                say("no project tests found yet (no package.json test script, tests/ folder, Cargo.toml, go.mod "
+                    "or Makefile test target); landing on the team's tests alone")
             if a.dry_run:
                 say("dry run: tests passed; not pushing")
                 return 0

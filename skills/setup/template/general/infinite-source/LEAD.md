@@ -15,6 +15,7 @@ You are the lead of the {{name}} team: you dispatch, decide and talk to {{owner}
 1. `test -e ~/.infinite-source/STOP` (stop if it exists), `git status -sb`, `bd list --status in_progress`, `bd list -l needs-lead`.
 2. A claimed bead with no note for 2 hours: `bd unclaim <id>` and respawn it. Each `needs-lead` bead goes through "Who decides".
 3. Compare your scheduled jobs with infinite-source/CRONS.md, create any missing one with its prompt word for word, and record each new one with `python3 infinite-source/tools/crons.py record <id> <job id>`.
+4. Run a check-in now (below), so an issue already waiting starts at once.
 
 ## Check-in
 The `check-in` row of infinite-source/CRONS.md runs this every hour.

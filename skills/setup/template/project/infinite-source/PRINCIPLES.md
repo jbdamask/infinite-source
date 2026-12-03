@@ -1,6 +1,8 @@
 # Principles
 
-DRAFT by the lead, for {{owner}} to rewrite. When no rule settles a choice, these do, in this order.
+When no rule settles a choice, these do, in this order.
+
+DRAFT: general defaults. The setup rewrites this for the product from its spec or an interview, then deletes this line.
 
 1. When unsure, choose what lets the user see more and trust it; never hide.
 2. If a choice costs money, cannot be undone, or changes what the product is for, it is {{owner}}'s; otherwise decide and write it down.

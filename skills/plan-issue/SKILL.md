@@ -20,6 +20,8 @@ If the issue has no spec file, create nothing and report that it needs a spec fi
 ## What one bead is
 One bead is one agent's work: it fits in one context, ends in one commit, can be checked on its own, and shares no file with a bead that can run beside it. Two beads that must touch the same file either wait on each other through a `blocks` edge or become one bead. A file every bead would append to (a changelog, an index) is generated instead, or split so each bead has its own. Smaller steps are bullets inside a bead. A question to answer before building is a spike: its acceptance is a file holding the answer, and the beads that need the answer wait on it.
 
+If the repo has no tests of its own yet (`infinite-source/tools/land.py` finds them from package.json, a tests/ folder, Cargo.toml, go.mod or a Makefile `test` target), the first bead sets up the project's test runner and one passing test, and every build bead waits on it.
+
 A one-task issue still gets an epic with one child, so the issue has one place in `bd ready --parent`. Past about 25 beads, split the work into several epics, each with its own plan file.
 
 Each description lets the agent start cold: what to build and why, the files and functions involved, decisions already made, and pointers to spec sections rather than the spec pasted in. It ends with two lines:
