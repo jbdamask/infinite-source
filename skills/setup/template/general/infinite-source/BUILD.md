@@ -14,7 +14,7 @@
 - If building shows the spec is wrong for the user, the agent writes a `PREMISE:` note and the lead takes it to {{owner}} the same day.
 
 ## The product test
-One test says whether the product is worth using: infinite-source/strategy/PRODUCT-TEST.md. The strategist owns it and reports its result and age each week. No milestone is called done on how much shipped.
+One test says whether the product is worth using: infinite-source/strategy/PRODUCT-TEST.md. The strategist owns it and reports its result and age each week. No milestone is called done on how much shipped. infinite-source/SCORECARD.md says what this phase is for and how {{owner}} measures progress on it; work that moves none of its measures waits.
 
 ## New ideas
 The weekly idea round (infinite-source/STRATEGIST.md) files at most two issues labelled `proposal`. {{owner}} says yes by removing the label, which makes it a request like any other. Nothing is built from a proposal.

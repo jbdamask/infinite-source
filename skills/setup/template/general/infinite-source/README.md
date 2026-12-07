@@ -29,6 +29,7 @@ Start the lead with `INFINITE_SOURCE_ROLE=lead claude` in the repo root. Then op
 | infinite-source/PROJECT.md | Checks every feature passes, the never-do list, spend caps, where reports go |
 | infinite-source/project.json | Settings the tools read: name, fast tests, main branch, paths agents may edit in the shared checkout |
 | infinite-source/PRINCIPLES.md | How to choose when no rule does |
+| infinite-source/SCORECARD.md | What this phase is for, how progress is measured, what each update shows, and how many agents build at once |
 | infinite-source/strategy/PRODUCT-TEST.md | The one test that says whether the product is worth using |
 | infinite-source/REVIEW-CHECKLIST.md | The product reviewer's checklist |
 | infinite-source/DEFINITIONS.jsonl | The glossary |

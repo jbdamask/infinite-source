@@ -9,7 +9,7 @@ It also needs the gh command. Without bd the setup stops before changing anythin
 
 Two layers. The general layer (template/general: rule files, role briefs, tools, hooks, tests) is the same in
 every repo; each run writes it fresh and reports what changed. The project layer (template/project: vision,
-project rules, product test, principles, checklist, glossary, settings) is written once from the answers and
+project rules, product test, principles, scorecard, checklist, glossary, settings) is written once from the answers and
 never overwritten. A second run needs no answers: it reads infinite-source/project.json.
 
 Answers (flags, or keys in the answers file): name, user (who the product is for and what it is for), fast_tests
@@ -37,7 +37,7 @@ HERE = Path(__file__).resolve().parents[1]
 GENERAL = HERE / "template" / "general"
 PROJECT = HERE / "template" / "project"
 HOOKS = HERE / "template" / "settings-hooks.json"
-VERSION = "0.10.0"
+VERSION = "0.11.0"
 MANIFEST = "infinite-source/general-files.json"
 RENDERED = {".md", ".json"}
 SLOT = re.compile(r"\{\{(\w+)\}\}")
@@ -88,7 +88,8 @@ def slugify(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "project"
 
 
-PROJECT_DOCS = {"VISION.md", "PROJECT.md", "PRINCIPLES.md", "REVIEW-CHECKLIST.md", "strategy/PRODUCT-TEST.md"}
+PROJECT_DOCS = {"VISION.md", "PROJECT.md", "PRINCIPLES.md", "SCORECARD.md", "REVIEW-CHECKLIST.md",
+                "strategy/PRODUCT-TEST.md"}
 
 
 # ---- prerequisites ----

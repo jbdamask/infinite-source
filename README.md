@@ -55,7 +55,7 @@ You never call these agents yourself. The lead decides which role each task need
 | gardener | Reports what the team's rules cost and whether agents use them, and proposes cuts. | Weekly. |
 
 ## Two layers
-The **general layer** is the same in every repo, and each run of the setup brings it up to date (`infinite-source/VERSION` says which version). The **project layer** is yours: your vision, product test, the checks every feature passes, your never-do list, the product reviewer's checklist and your glossary. The setup writes it once from eight questions, marks what you did not say as DRAFT, and never overwrites it.
+The **general layer** is the same in every repo, and each run of the setup brings it up to date (`infinite-source/VERSION` says which version). The **project layer** is yours: your vision, scorecard, product test, the checks every feature passes, your never-do list, the product reviewer's checklist and your glossary. The setup writes it once from eight questions, marks what you did not say as DRAFT, and never overwrites it.
 
 ## Install
 ```
@@ -81,9 +81,13 @@ The setup looks before it asks. It reads the repo, its open issues and any spec 
 3. Send the lead's technical updates to you in a Slack DM?
 4. Put the questions and tasks only you can do on a Human Task Board in Notion, Linear or Jira? It creates the board.
 
-If you choose the interview, it asks in short rounds, each question with a recommended answer, until nothing is left to guess. This is adapted from Matt Pocock's "grill me" skill. From the spec or your answers, it writes the project's vision, principles, product test and checklists itself, shows you a 12-line summary to confirm, then commits and pushes. It never asks for a test command: `land.py` finds the project's tests from its files, and the first planned bead sets up a test runner if there isn't one.
+If you choose the interview, it asks in short rounds, each question with a recommended answer, until nothing is left to guess. This is adapted from Matt Pocock's "grill me" skill. From the spec or your answers, it writes the project's vision, principles, product test and checklists itself.
 
-Run the setup again at any time to update. It asks nothing, keeps your files and says what changed.
+Then, whether or not there was a spec, it asks how you will judge the team's progress. Without that, a team can spin up dozens of agents and hundreds of beads and you see only activity, with no way to tell whether the tokens bought anything. It asks what phase 1 is for (something to see and click, one path working end to end, the architecture laid down, or research and data compiled), which two to four measures you would actually check, what each update should lead with, and how many agents may build at once. You don't need ready answers: each question comes with choices written for your product and a recommendation, and "you pick" is a fine reply. The answers go in `infinite-source/SCORECARD.md`; the lead ties every epic to one of its measures, holds back work that moves none, and opens every update with the measure that moved. A repo set up before the scorecard existed gets the same questions on its next update.
+
+It shows you a 14-line summary to confirm, then commits and pushes. It never asks for a test command: `land.py` finds the project's tests from its files, and the first planned bead sets up a test runner if there isn't one.
+
+Run the setup again at any time to update. It keeps your files and says what changed, and asks nothing unless the project has no scorecard yet.
 
 ## Start the lead
 **Start the lead from the repo root with this command.** A plain `claude` session never gets the lead's runbook, so nothing runs.
